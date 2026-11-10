@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Giriş | Film İnceleme{% endblock %}
+{% block content %}
+  <h1>Giriş Yap</h1>
+  <form method="post" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Kullanıcı adı</label>
+    <input id="username" name="username" required autocomplete="username">
+    <label for="password">Şifre</label>
+    <input id="password" name="password" type="password" required
+           autocomplete="current-password">
+    <button type="submit">Giriş</button>
+  </form>
+{% endblock %}

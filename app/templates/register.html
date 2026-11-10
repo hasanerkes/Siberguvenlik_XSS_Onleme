@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Kayıt Ol | Film İnceleme{% endblock %}
+{% block content %}
+  <h1>Kayıt Ol</h1>
+  <form method="post" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Kullanıcı adı</label>
+    <input id="username" name="username" required minlength="3" maxlength="30"
+           pattern="[A-Za-z0-9_]+" autocomplete="username">
+    <label for="password">Şifre (en az 8 karakter)</label>
+    <input id="password" name="password" type="password" required minlength="8"
+           autocomplete="new-password">
+    <button type="submit">Kayıt Ol</button>
+  </form>
+{% endblock %}

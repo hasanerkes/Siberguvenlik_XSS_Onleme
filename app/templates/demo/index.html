@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}XSS Demo | Film İnceleme{% endblock %}
+{% block content %}
+  <h1>XSS Savunma Demosu</h1>
+  <p class="warn-box">
+    Bu sayfalar sunum içindir. Bazı modlar <strong>bilerek zafiyetlidir</strong>.
+    Sadece yerel makineden ve <code>XSS_DEMO=1</code> ile açıktır.
+  </p>
+
+  <h2>Nasıl kullanılır?</h2>
+  <ol>
+    <li>Kayıt olup giriş yapın (saldırgan kullanıcı).</li>
+    <li>Aşağıdaki payload'lardan birini kopyalayıp bir filmin normal sayfasına yorum olarak yazın.</li>
+    <li>Aynı filmi aşağıdaki tablodaki dört modda açıp farkı gösterin.</li>
+  </ol>
+
+  <h2>Karşılaştırma matrisi</h2>
+  <table class="matrix">
+    <thead>
+      <tr><th></th><th>CSP KAPALI</th><th>CSP AÇIK</th></tr>
+    </thead>
+    <tbody>
+      <tr><th>nh3 KAPALI</th><td class="bad">zafiyetli</td><td class="mid">sadece-csp</td></tr>
+      <tr><th>nh3 AÇIK</th><td class="mid">sadece-nh3</td><td class="good">guvenli</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Filmler</h2>
+  <table class="demo-movies">
+    <thead>
+      <tr><th>Film</th><th>Yorum</th><th>Modlar</th></tr>
+    </thead>
+    <tbody>
+      {% for m in movies %}
+        <tr>
+          <td><a href="{{ url_for('main.movie_detail', movie_id=m.id) }}">{{ m.title }}</a></td>
+          <td>{{ m.comments|length }}</td>
+          <td class="mode-links">
+            {% for key in modes %}
+              <a href="{{ url_for('demo.movie', movie_id=m.id, mode=key) }}">{{ key }}</a>
+            {% endfor %}
+            <a href="{{ url_for('demo.compare', movie_id=m.id) }}">ham / temiz</a>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Hazır payload'lar</h2>
+  {# Payload'lar {{ }} ile basılır: autoescape sayesinde burada ÇALIŞMAZ, metin olarak görünür. #}
+  {% for title, p in payloads %}
+    <div class="payload">
+      <strong>{{ title }}</strong>
+      <pre><code>{{ p }}</code></pre>
+    </div>
+  {% endfor %}
+
+  <h2>Sıfırla</h2>
+  <form method="post" action="{{ url_for('demo.reset') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Tüm yorumları sil</button>
+  </form>
+{% endblock %}

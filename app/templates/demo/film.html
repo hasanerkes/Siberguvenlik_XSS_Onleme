@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ mode }} | {{ movie.title }} | XSS Demo{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('demo.index') }}">Demo ana sayfası</a></p>
+  <div class="mode-box mode-{{ mode }}">
+    <strong>Mod: {{ cfg.label }}</strong><br>
+    Beklenen: {{ cfg.expect }}
+  </div>
+  <p class="mode-links">
+    Diğer modlar:
+    {% for key in modes %}
+      {% if key != mode %}<a href="{{ url_for('demo.movie', movie_id=movie.id, mode=key) }}">{{ key }}</a>{% endif %}
+    {% endfor %}
+  </p>
+
+  <h1>{{ movie.title }} <small>({{ movie.year }})</small></h1>
+
+  <section class="comments">
+    <h2>Yorumlar ({{ movie.comments|length }})</h2>
+    {% for c in movie.comments %}
+      <div class="comment">
+        <div class="comment-head">
+          <strong>{{ c.user.username }}</strong>
+          <time>{{ c.created_at.strftime('%d.%m.%Y %H:%M') }}</time>
+        </div>
+        <div class="comment-body">
+          {% if cfg.sanitize %}
+            {{ c.body_html|safe }}
+          {% else %}
+            {#
+              !!! KASITLI ZAFİYET (sadece demo) !!!
+              Ham kullanıcı girdisi |safe ile basılıyor: autoescape kapatıldı ve
+              nh3 atlandı. Gerçek hayatta en sık görülen hata budur:
+              "Kullanıcılar kalın yazı yazabilsin" diye |safe eklemek.
+            #}
+            {{ c.body|safe }}
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">Bu filmde yorum yok. Önce normal sayfadan bir payload yorumu ekleyin.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,153 @@
+# Film İnceleme Web Sitesi: Kullanıcı Yorumlarında XSS Önleme
+
+Sibergüvenlik dersi takım projesi. Kullanıcıların film yorumu yazabildiği küçük bir Flask uygulaması üzerinde **Cross-Site Scripting (XSS)** saldırılarına karşı katmanlı savunma gösterilir.
+
+Uygulama varsayılan haliyle güvenlidir. Sunumda saldırıyı canlı göstermek için ayrıca, sadece yerel makinede ve bir bayrakla açılan **demo modu** vardır.
+
+## İçindekiler
+
+- [Özellikler](#özellikler)
+- [Kurulum](#kurulum)
+- [Çalıştırma](#çalıştırma)
+- [Demo modu](#demo-modu)
+- [Testler](#testler)
+- [Savunma katmanları](#savunma-katmanları)
+- [Proje yapısı](#proje-yapısı)
+- [Bilinen sınırlar](#bilinen-sınırlar)
+
+## Özellikler
+
+- Film listesi (8 örnek film), film detay sayfası ve yorumlar
+- Yorum ekleme (giriş gerekli), sınırlı HTML biçimlendirme desteği
+- Kullanıcı kaydı ve girişi (şifreler scrypt ile hash'lenir)
+- Film adına göre arama
+
+**Teknolojiler:** Python 3, Flask, Jinja2, SQLite (Flask-SQLAlchemy), nh3, Flask-WTF (CSRF), pytest
+
+## Kurulum
+
+Python 3.10 veya üstü gerekir (Python 3.13 ile test edildi).
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+## Çalıştırma
+
+```powershell
+.venv\Scripts\python run.py
+```
+
+Tarayıcıda http://127.0.0.1:5000 adresini açın. Veritabanı ilk çalıştırmada `instance/filmler.db` olarak oluşturulur ve örnek filmler eklenir.
+
+| Ortam değişkeni | Varsayılan | Açıklama |
+|---|---|---|
+| `SECRET_KEY` | her başlatmada rastgele | Oturum imzalama anahtarı. Ayarlanmazsa sunucu yeniden başlayınca oturumlar düşer. |
+| `FLASK_DEBUG` | kapalı | `1` ise Flask debug modu açılır. Sadece geliştirmede kullanın. |
+| `XSS_DEMO` | kapalı | `1` ise demo sayfaları açılır (aşağıya bakın). |
+
+> **Not:** Veritabanı şeması değiştiyse (ör. projenin eski bir sürümünü çalıştırdıysanız) `instance/filmler.db` dosyasını silin; uygulama yeniden oluşturur.
+
+## Demo modu
+
+> **Uyarı:** Demo modu **bilerek zafiyetli** sayfalar içerir. Sadece sunum için, kendi bilgisayarınızda açın. Reverse proxy arkasında veya ortak bir sunucuda asla açmayın.
+
+```powershell
+$env:XSS_DEMO="1"; .venv\Scripts\python run.py
+```
+
+```bash
+XSS_DEMO=1 .venv/bin/python run.py
+```
+
+Sonra http://127.0.0.1:5000/demo/ adresini açın. Aynı yorumlar dört farklı modda gösterilir:
+
+|  | CSP kapalı | CSP açık |
+|---|---|---|
+| **nh3 kapalı** | `zafiyetli`: payload çalışır | `sadece-csp`: tarayıcı engeller |
+| **nh3 açık** | `sadece-nh3`: sunucu temizler | `guvenli`: sitenin normal hali |
+
+Demo modunun kilitleri:
+
+1. Varsayılan kapalı; bayrak yokken `/demo` adresleri uygulamada hiç yoktur (404).
+2. Sadece `127.0.0.1` ve `::1` adreslerinden gelen isteklere cevap verir.
+3. Saldırı girdisi URL'den alınmaz; sadece veritabanındaki yorumlar gösterilir. Yorum eklemek giriş ve CSRF token gerektirir.
+
+Adım adım sunum senaryosu için: [docs/SUNUM_NOTLARI.md](docs/SUNUM_NOTLARI.md)
+
+## Testler
+
+```powershell
+.venv\Scripts\python -m pytest -q
+```
+
+Toplam 134 test:
+
+| Dosya | Test | Kapsam |
+|---|---|---|
+| `tests/test_app.py` | 20 | Sayfalar, kayıt/giriş, şifre hash'i, yorum doğrulama, autoescape, çerez bayrakları, CSRF |
+| `tests/test_sanitizer.py` | 79 | 36 bilinen XSS payload'ı, idempotency (mXSS göstergesi), izin verilen biçimlendirme, uçtan uca, `\|safe` denetimi |
+| `tests/test_security_headers.py` | 16 | CSP ve diğer başlıklar, HSTS, CSP rapor ucu, log injection, şablonlarda inline kod denetimi |
+| `tests/test_demo.py` | 19 | Demo kilitleri, dört modun davranışı, CSP'nin diğer sayfalara sızmaması |
+
+Bazı testler kod denetimi yapar: şablonlara yeni bir `|safe`, inline `<script>`, `style=` veya `onclick=` eklenirse test kırılır.
+
+## Savunma katmanları
+
+XSS'e karşı tek bir önleme güvenilmez; her katman bir öncekinin hata yapabileceğini varsayar (**derinlemesine savunma**).
+
+| # | Katman | Nerede | Ne yapar |
+|---|---|---|---|
+| 1 | **Girdi doğrulama** | `app/routes.py` | Kullanıcı adı beyaz liste regex'i, uzunluk sınırları, temizlendikten sonra boş kalan yorumu reddetme |
+| 2 | **Çıktı kaçışı** | Jinja2 autoescape | `{{ }}` ile basılan her değerde `< > & " '` karakterleri HTML varlığına çevrilir |
+| 3 | **HTML temizleme** | `app/sanitizer.py` | nh3 ile beyaz liste: sadece biçimlendirme etiketleri, sadece `http/https` linkler, `on*` ve `style` nitelikleri silinir |
+| 4 | **Content Security Policy** | `app/security_headers.py` | Tarayıcı satır içi script'i, `eval`'i ve dış kaynakları çalıştırmaz |
+| 5 | **Etki azaltma** | `app/__init__.py`, başlıklar | HttpOnly ve SameSite çerez, CSRF token, Permissions-Policy, clickjacking koruması |
+
+Önemli tasarım kararları:
+
+- **`|safe` sadece tek yerde:** normal sitede yalnızca nh3 ile temizlenmiş `body_html` alanında kullanılır. Testler bunu denetler.
+- **Temizlik kayıt anında:** veritabanındaki gösterilecek HTML her zaman temizdir. Ham girdi de saklanır, böylece izin listesi değişirse yorumlar yeniden temizlenebilir; ham alan hiçbir zaman `|safe` ile basılmaz.
+- **nh3, regex değil:** nh3 HTML'i tarayıcıların kullandığı HTML5 algoritmasıyla ayrıştırır. Regex tabanlı temizleyiciler ve tarayıcıyla farklı ayrıştırma mutation XSS (mXSS) açıklarına yol açar. Eski standart `bleach` artık geliştirilmiyor.
+- **Sayfalarda inline JavaScript yok:** bu sayede CSP `'unsafe-inline'` olmadan uygulanabiliyor.
+- **`X-XSS-Protection: 0`:** eski tarayıcıların XSS filtresi kaldırıldı ve kendisi bilgi sızdırma açıklarına yol açıyordu. OWASP önerisi kapatıp CSP kullanmaktır.
+
+## Proje yapısı
+
+```
+app/
+  __init__.py          Uygulama fabrikası, yapılandırma, çerez ayarları
+  models.py            User, Movie, Comment
+  routes.py            Sayfalar ve form işlemleri
+  sanitizer.py         nh3 temizleyici (izin listesi)
+  security_headers.py  CSP ve HTTP güvenlik başlıkları
+  demo.py              Sunum demosu (varsayılan kapalı)
+  seed.py              Örnek filmler
+  templates/           Jinja2 şablonları (demo/ alt klasörü dahil)
+  static/style.css
+tests/                 pytest testleri
+docs/SUNUM_NOTLARI.md  Sunum akışı ve olası sorular
+run.py                 Başlatma betiği
+requirements.txt       Sabitlenmiş bağımlılıklar
+```
+
+## Bilinen sınırlar
+
+Bu bir ders projesidir; odak XSS'tir. Gerçek bir yayına çıkmadan önce şunlar da ele alınmalıdır:
+
+- **Giriş denemesi sınırı yok:** kaba kuvvet (brute force) saldırılarına karşı rate limiting veya hesap kilitleme eklenmedi.
+- **HTTPS yok:** yerelde HTTP ile çalışır. Yayında HTTPS ve `SESSION_COOKIE_SECURE=True` gerekir; HSTS başlığı HTTPS'te otomatik eklenir.
+- **CSP raporlama:** `report-uri` kullanıldı (yaygın destek). Yeni standart `report-to` henüz eklenmedi. Rapor ucunda istek sınırlaması yok; sadece içerik boyutu kısıtlı.
+- **DOM tabanlı XSS:** uygulamada istemci tarafı JavaScript olmadığı için bu türe açık bir yüzey yok. İleride JS eklenirse kullanıcı verisi `innerHTML` yerine `textContent` ile yazılmalıdır.
+- **Geliştirme sunucusu:** `run.py` Flask'ın geliştirme sunucusunu kullanır; yayında gunicorn/waitress gibi bir WSGI sunucusu gerekir.
+- **CSP'nin tarayıcıda engellemesi** otomatik testlerle doğrulanmaz (pytest tarayıcı değildir); testler başlığın doğru gönderildiğini doğrular, engelleme demo sırasında tarayıcıda gösterilir.

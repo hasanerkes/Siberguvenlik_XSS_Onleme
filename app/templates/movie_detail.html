@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} | Film İnceleme{% endblock %}
+{% block content %}
+  <article class="movie">
+    <h1>{{ movie.title }} <small>({{ movie.year }})</small></h1>
+    <p class="meta">Yönetmen: {{ movie.director }}</p>
+    <p>{{ movie.description }}</p>
+  </article>
+
+  <section class="comments">
+    <h2>Yorumlar ({{ movie.comments|length }})</h2>
+
+    {% if g.user %}
+      <form method="post" action="{{ url_for('main.add_comment', movie_id=movie.id) }}" class="comment-form">
+        {# GÜVENLİK: CSRF token - formun gerçekten bu siteden geldiğini kanıtlar #}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="body">Yorumunuz</label>
+        <textarea id="body" name="body" rows="4" maxlength="{{ max_len }}" required></textarea>
+        <small class="muted">İzin verilen biçimlendirme: &lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;em&gt; &lt;strong&gt; &lt;p&gt; &lt;br&gt; &lt;ul&gt; &lt;ol&gt; &lt;li&gt; &lt;blockquote&gt; ve http/https linkleri (&lt;a href&gt;). Diğer her şey silinir.</small>
+        <button type="submit">Gönder</button>
+      </form>
+    {% else %}
+      <p><a href="{{ url_for('main.login') }}">Giriş yapın</a> ve yorum bırakın.</p>
+    {% endif %}
+
+    {% for c in movie.comments %}
+      <div class="comment">
+        <div class="comment-head">
+          <strong>{{ c.user.username }}</strong>
+          <time>{{ c.created_at.strftime('%d.%m.%Y %H:%M') }}</time>
+        </div>
+        {#
+          GÜVENLİK: Projede |safe kullanılan TEK yer burası.
+          Sadece nh3 ile temizlenmiş body_html alanına uygulanır; ham "body"
+          alanı asla |safe ile basılmaz. Autoescape'i kapatmak bilinçli bir
+          karar olduğu için tek noktada toplandı ve testlerle korunuyor.
+          Satır sonları CSS (white-space: pre-wrap) ile korunur.
+        #}
+        <div class="comment-body">{{ c.body_html|safe }}</div>
+      </div>
+    {% else %}
+      <p class="muted">Henüz yorum yok.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

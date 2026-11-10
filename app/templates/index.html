@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Filmler | Film İnceleme{% endblock %}
+{% block content %}
+  <h1>Filmler</h1>
+  <ul class="movie-grid">
+    {% for movie in movies %}
+      <li class="card">
+        <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">
+          <h2>{{ movie.title }}</h2>
+        </a>
+        <p class="meta">{{ movie.year }}, {{ movie.director }}</p>
+        <p class="count">{{ movie.comments|length }} yorum</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

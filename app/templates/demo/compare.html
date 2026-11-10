@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Ham / Temiz | {{ movie.title }} | XSS Demo{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('demo.index') }}">Demo ana sayfası</a></p>
+  <h1>{{ movie.title }}: ham girdi ve nh3 çıktısı</h1>
+  <p class="muted">
+    Her iki sütun da {{ '{{ }}' }} ile (autoescape) basılır; HTML kodu olarak görünür, çalışmaz.
+    Sol: kullanıcının gönderdiği. Sağ: veritabanına kaydedilen temizlenmiş hali.
+  </p>
+  <table class="compare">
+    <thead><tr><th>Ham girdi (body)</th><th>nh3 çıktısı (body_html)</th></tr></thead>
+    <tbody>
+      {% for c in movie.comments %}
+        <tr>
+          <td><pre><code>{{ c.body }}</code></pre></td>
+          <td><pre><code>{{ c.body_html }}</code></pre></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="2" class="muted">Yorum yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
