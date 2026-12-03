@@ -1,6 +1,7 @@
 """Uygulama fabrikasi (application factory)."""
 import os
 import secrets
+from datetime import timedelta
 
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
@@ -28,6 +29,13 @@ def create_app(test_config=None):
         SESSION_COOKIE_HTTPONLY=True,
         # GUVENLIK: Cerez baska sitelerden gelen POST isteklerinde gonderilmez.
         SESSION_COOKIE_SAMESITE="Lax",
+        # GUVENLIK: Oturum suresi siniri. Calinan ya da ortak bilgisayarda
+        # acik unutulan bir oturum en fazla 2 saat gecerli kalir.
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=2),
+        # GUVENLIK: HTTPS ile yayindayken SESSION_COOKIE_SECURE=1 verilmeli;
+        # cerez sifresiz HTTP uzerinden hic gonderilmez. Yerelde HTTP
+        # kullanildigi icin varsayilan kapali.
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1",
         # Istek govdesi siniri (asiri buyuk yorumlara karsi): 64 KB
         MAX_CONTENT_LENGTH=64 * 1024,
         # DEMO MODU: Sunum icin kasitli zafiyetli sayfalar. Varsayilan KAPALI;
@@ -41,11 +49,13 @@ def create_app(test_config=None):
     csrf.init_app(app)
 
     from . import routes
+    from .rate_limit import init_rate_limiter
     from .security_headers import init_security_headers
 
     app.register_blueprint(routes.bp)
     # GUVENLIK: Her yanita CSP ve diger guvenlik basliklari eklenir.
     init_security_headers(app)
+    init_rate_limiter(app)
 
     # GUVENLIK: Demo sayfalari bayrak kapaliyken HIC kaydedilmez;
     # yani bu adresler uygulamada var olmaz (404).

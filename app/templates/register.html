@@ -9,9 +9,10 @@
       <input id="username" name="username" required minlength="3" maxlength="30"
              pattern="[A-Za-z0-9_]+" autocomplete="username">
       <small class="muted">3-30 karakter; harf, rakam ve alt çizgi.</small>
-      <label for="password">Şifre (en az 8 karakter)</label>
-      <input id="password" name="password" type="password" required minlength="8"
-             autocomplete="new-password">
+      <label for="password">Şifre</label>
+      <input id="password" name="password" type="password" required minlength="{{ min_password_len }}" maxlength="{{ max_password_len }}"
+             autocomplete="new-password" aria-describedby="pw-help">
+      <small class="muted" id="pw-help">En az {{ min_password_len }} karakter. Yaygın şifreler ve kullanıcı adınızı içeren şifreler kabul edilmez. Uzun bir cümle kullanmanızı öneririz.</small>
       <button type="submit" class="btn btn-primary btn-block">Kayıt Ol</button>
       <p class="auth-alt">Zaten hesabınız var mı? <a href="{{ url_for('main.login') }}">Giriş yapın</a></p>
     </form>
