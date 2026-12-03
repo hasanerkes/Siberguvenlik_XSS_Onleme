@@ -1,0 +1,3 @@
+# Gelistirme / tarayici testleri icin istege bagli bagimliliklar
+-r requirements.txt
+playwright==1.49.1
