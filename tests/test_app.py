@@ -17,7 +17,7 @@ def test_index_lists_seeded_movies(client):
 
 def test_seed_count(app):
     with app.app_context():
-        assert 5 <= Movie.query.count() <= 10
+        assert 20 <= Movie.query.count() <= 30
 
 
 def test_movie_detail(client):

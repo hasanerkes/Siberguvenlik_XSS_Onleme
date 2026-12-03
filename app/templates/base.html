@@ -13,7 +13,7 @@
     (&lt; &gt; ...) çevrilir. |safe sadece tek yerde, nh3 ile temizlenmiş
     yorum HTML'inde kullanılır (movie_detail.html); ham kullanıcı girdisine
     asla uygulanmaz.
-    Ayrıca sayfalarda inline <script> yok; bu sayede sıkı bir CSP
+    Ayrıca sayfalarda inline <script> ve style="" yok; bu sayede sıkı bir CSP
     (app/security_headers.py) siteyi bozmadan uygulanabiliyor.
   #}
   {% if config.DEMO_MODE %}
@@ -22,31 +22,51 @@
     </div>
   {% endif %}
   <header class="topbar">
-    <a class="brand" href="{{ url_for('main.index') }}">🎬 Film İnceleme</a>
-    <form class="search-mini" action="{{ url_for('main.search') }}" method="get">
-      <input type="search" name="q" placeholder="Film ara..." maxlength="100">
-    </form>
-    <nav>
-      {% if g.user %}
-        <span class="who">{{ g.user.username }}</span>
-        <form action="{{ url_for('main.logout') }}" method="post" class="inline">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="link">Çıkış</button>
-        </form>
-      {% else %}
-        <a href="{{ url_for('main.login') }}">Giriş</a>
-        <a href="{{ url_for('main.register') }}">Kayıt Ol</a>
-      {% endif %}
-    </nav>
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('main.index') }}" aria-label="Film İnceleme ana sayfa">
+        <span class="brand-mark">FİLM</span><span class="brand-text">İnceleme</span>
+      </a>
+      <form class="search-mini" action="{{ url_for('main.search') }}" method="get" role="search">
+        <input type="search" name="q" placeholder="Film ara" maxlength="100" aria-label="Film ara">
+        <button type="submit" class="search-btn" aria-label="Ara">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14"/></svg>
+        </button>
+      </form>
+      <nav class="nav">
+        {% if g.user %}
+          <span class="who">
+            <span class="avatar" aria-hidden="true">{{ g.user.username[:1]|upper }}</span>
+            {{ g.user.username }}
+          </span>
+          <form action="{{ url_for('main.logout') }}" method="post" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">Çıkış</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{{ url_for('main.login') }}">Giriş Yap</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('main.register') }}">Kayıt Ol</a>
+        {% endif %}
+      </nav>
+    </div>
   </header>
+
+  {% block hero %}{% endblock %}
 
   <main class="container">
     {% with messages = get_flashed_messages() %}
       {% for m in messages %}
-        <div class="flash">{{ m }}</div>
+        <div class="flash" role="status">{{ m }}</div>
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="brand-mark brand-mark-sm">FİLM</span>
+      <p>Sibergüvenlik dersi projesi: kullanıcı yorumlarında XSS önleme.</p>
+      <p class="muted">Film afişleri Wikipedia'dan alınmıştır; hakları ilgili yapımcı ve dağıtımcılara aittir. Eğitim amaçlı kullanılmaktadır.</p>
+    </div>
+  </footer>
 </body>
 </html>

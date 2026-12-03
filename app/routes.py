@@ -18,6 +18,7 @@ from . import csrf, db
 from .models import Comment, Movie, User
 from .sanitizer import plain_text, sanitize_comment
 from .security_headers import log_csp_report
+from .seed import movie_meta
 
 bp = Blueprint("main", __name__)
 
@@ -27,6 +28,11 @@ USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,30}$")
 MIN_PASSWORD_LEN = 8
 MAX_COMMENT_LEN = 1000
 MAX_SEARCH_LEN = 100
+
+
+@bp.app_context_processor
+def inject_helpers():
+    return {"movie_meta": movie_meta}
 
 
 @bp.before_app_request
@@ -49,7 +55,9 @@ def login_required(view):
 @bp.route("/")
 def index():
     movies = Movie.query.order_by(Movie.title).all()
-    return render_template("index.html", movies=movies)
+    # Öne çıkan film: en çok yorum alan (eşitlikte alfabetik ilk).
+    featured = max(movies, key=lambda m: len(m.comments), default=None)
+    return render_template("index.html", movies=movies, featured=featured)
 
 
 @bp.route("/film/<int:movie_id>")
