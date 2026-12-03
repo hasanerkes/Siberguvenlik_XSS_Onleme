@@ -92,7 +92,7 @@ Adım adım sunum senaryosu için: [docs/SUNUM_NOTLARI.md](docs/SUNUM_NOTLARI.md
 .venv\Scripts\python -m pytest -q
 ```
 
-Toplam 166 test:
+Toplam 282 test:
 
 | Dosya | Test | Kapsam |
 |---|---|---|
@@ -102,6 +102,7 @@ Toplam 166 test:
 | `tests/test_demo.py` | 19 | Demo kilitleri, dört modun davranışı, CSP'nin diğer sayfalara sızmaması |
 | `tests/test_browser_csp.py` | 5 | **Gerçek tarayıcı (Chrome) testi:** demo modlarında açılan alert sayısı, CSP ihlali ve CSP raporu. Zafiyetli modda payload'ların çalıştığı (kontrol grubu), diğer modlarda çalışmadığı doğrulanır |
 | `tests/test_auth_security.py` | 27 | Şifre politikası, hesap kilitleme, IP sınırı, timing koruması, kayıt/yorum/CSP rapor sınırları, oturum süresi, önbellek |
+| `tests/test_hesap_ve_arayuz.py` | 116 | Şifre sınır değerleri, istek sınırlayıcının iç davranışı (eşzamanlılık, kayan pencere, kilidin süresi), giriş/kayıt kenar durumları, session fixation, her filmin afişi ve sayfası, film başlığında kaçış, önbellek başlıkları |
 
 Tarayıcı testleri için `pip install -r requirements-dev.txt` gerekir (bilgisayardaki Google Chrome kullanılır). Playwright kurulu değilse bu 5 test atlanır.
 

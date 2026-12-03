@@ -16,6 +16,7 @@ Bilinen sınırlar (ders projesi için bilinçli tercih):
     tüm istekler aynı IP'den geliyormuş gibi görünür; o durumda Werkzeug
     ProxyFix doğru yapılandırılmalıdır.
 """
+import math
 import threading
 import time
 from collections import defaultdict, deque
@@ -59,7 +60,7 @@ class RateLimiter:
             q = self._events.get(key)
             if not q:
                 return 0
-            return max(0, int(q[0] + window - now) + 1)
+            return max(0, math.ceil(q[0] + window - now))
 
     def reset(self, key):
         with self._lock:

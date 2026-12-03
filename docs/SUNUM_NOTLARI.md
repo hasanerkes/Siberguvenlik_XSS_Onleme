@@ -4,7 +4,7 @@ Takım içi kullanım için. Önerilen süre: 15-20 dakika sunum, 5-10 dakika so
 
 ## Sunumdan önce kontrol listesi
 
-- [ ] `.venv` kurulu, `python -m pytest -q` çalışıyor ve 166 test geçiyor
+- [ ] `.venv` kurulu, `python -m pytest -q` çalışıyor ve 282 test geçiyor
 - [ ] Eski veritabanı silindi: `instance/filmler.db` (temiz başlangıç için)
 - [ ] Demo modunda sunucu açık: `$env:XSS_DEMO="1"; .venv\Scripts\python run.py`
 - [ ] Tarayıcıda prova yapıldı (alert açılıyor mu, CSP Console'da görünüyor mu)
