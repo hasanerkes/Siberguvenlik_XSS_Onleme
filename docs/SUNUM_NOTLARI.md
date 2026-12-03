@@ -4,7 +4,7 @@ Takım içi kullanım için. Önerilen süre: 15-20 dakika sunum, 5-10 dakika so
 
 ## Sunumdan önce kontrol listesi
 
-- [ ] `.venv` kurulu, `python -m pytest -q` çalışıyor ve 134 test geçiyor
+- [ ] `.venv` kurulu, `python -m pytest -q` çalışıyor ve 166 test geçiyor
 - [ ] Eski veritabanı silindi: `instance/filmler.db` (temiz başlangıç için)
 - [ ] Demo modunda sunucu açık: `$env:XSS_DEMO="1"; .venv\Scripts\python run.py`
 - [ ] Tarayıcıda prova yapıldı (alert açılıyor mu, CSP Console'da görünüyor mu)
@@ -52,7 +52,7 @@ Her katman için ilgili dosyayı ekranda gösterin; kodda `GÜVENLİK:` ile baş
 
 ### 6. Sınırlar ve sonuç (1 dk)
 
-- README'deki "Bilinen sınırlar" bölümü: rate limiting, HTTPS, DOM XSS.
+- README'deki "Bilinen sınırlar" bölümü: bellekteki rate limit sayaçları, HTTPS, 2FA yokluğu.
 - Ana mesaj: **Tek bir önleme güvenme.** Doğrulama + kaçış + temizleme + CSP + etki azaltma.
 
 ## Demo senaryosu

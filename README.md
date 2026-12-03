@@ -17,9 +17,9 @@ Uygulama varsayılan haliyle güvenlidir. Sunumda saldırıyı canlı göstermek
 
 ## Özellikler
 
-- Film listesi (8 örnek film), film detay sayfası ve yorumlar
+- Film listesi (21 örnek film, afişleriyle), film detay sayfası ve yorumlar
 - Yorum ekleme (giriş gerekli), sınırlı HTML biçimlendirme desteği
-- Kullanıcı kaydı ve girişi (şifreler scrypt ile hash'lenir)
+- Kullanıcı kaydı ve girişi (şifreler scrypt ile hash'lenir, kaba kuvvet koruması, şifre politikası)
 - Film adına göre arama
 
 **Teknolojiler:** Python 3, Flask, Jinja2, SQLite (Flask-SQLAlchemy), nh3, Flask-WTF (CSRF), pytest
@@ -53,6 +53,7 @@ Tarayıcıda http://127.0.0.1:5000 adresini açın. Veritabanı ilk çalıştır
 | Ortam değişkeni | Varsayılan | Açıklama |
 |---|---|---|
 | `SECRET_KEY` | her başlatmada rastgele | Oturum imzalama anahtarı. Ayarlanmazsa sunucu yeniden başlayınca oturumlar düşer. |
+| `SESSION_COOKIE_SECURE` | kapalı | `1` ise oturum çerezi sadece HTTPS üzerinden gönderilir. Yayında mutlaka açın. |
 | `FLASK_DEBUG` | kapalı | `1` ise Flask debug modu açılır. Sadece geliştirmede kullanın. |
 | `XSS_DEMO` | kapalı | `1` ise demo sayfaları açılır (aşağıya bakın). |
 
@@ -91,7 +92,7 @@ Adım adım sunum senaryosu için: [docs/SUNUM_NOTLARI.md](docs/SUNUM_NOTLARI.md
 .venv\Scripts\python -m pytest -q
 ```
 
-Toplam 134 test:
+Toplam 166 test:
 
 | Dosya | Test | Kapsam |
 |---|---|---|
@@ -99,6 +100,10 @@ Toplam 134 test:
 | `tests/test_sanitizer.py` | 79 | 36 bilinen XSS payload'ı, idempotency (mXSS göstergesi), izin verilen biçimlendirme, uçtan uca, `\|safe` denetimi |
 | `tests/test_security_headers.py` | 16 | CSP ve diğer başlıklar, HSTS, CSP rapor ucu, log injection, şablonlarda inline kod denetimi |
 | `tests/test_demo.py` | 19 | Demo kilitleri, dört modun davranışı, CSP'nin diğer sayfalara sızmaması |
+| `tests/test_browser_csp.py` | 5 | **Gerçek tarayıcı (Chrome) testi:** demo modlarında açılan alert sayısı, CSP ihlali ve CSP raporu. Zafiyetli modda payload'ların çalıştığı (kontrol grubu), diğer modlarda çalışmadığı doğrulanır |
+| `tests/test_auth_security.py` | 27 | Şifre politikası, hesap kilitleme, IP sınırı, timing koruması, kayıt/yorum/CSP rapor sınırları, oturum süresi, önbellek |
+
+Tarayıcı testleri için `pip install -r requirements-dev.txt` gerekir (bilgisayardaki Google Chrome kullanılır). Playwright kurulu değilse bu 5 test atlanır.
 
 Bazı testler kod denetimi yapar: şablonlara yeni bir `|safe`, inline `<script>`, `style=` veya `onclick=` eklenirse test kırılır.
 
@@ -112,7 +117,8 @@ XSS'e karşı tek bir önleme güvenilmez; her katman bir öncekinin hata yapabi
 | 2 | **Çıktı kaçışı** | Jinja2 autoescape | `{{ }}` ile basılan her değerde `< > & " '` karakterleri HTML varlığına çevrilir |
 | 3 | **HTML temizleme** | `app/sanitizer.py` | nh3 ile beyaz liste: sadece biçimlendirme etiketleri, sadece `http/https` linkler, `on*` ve `style` nitelikleri silinir |
 | 4 | **Content Security Policy** | `app/security_headers.py` | Tarayıcı satır içi script'i, `eval`'i ve dış kaynakları çalıştırmaz |
-| 5 | **Etki azaltma** | `app/__init__.py`, başlıklar | HttpOnly ve SameSite çerez, CSRF token, Permissions-Policy, clickjacking koruması |
+| 5 | **Etki azaltma** | `app/__init__.py`, başlıklar | HttpOnly ve SameSite çerez, CSRF token, Permissions-Policy, clickjacking koruması, Trusted Types |
+| 6 | **Kötüye kullanım koruması** | `app/rate_limit.py`, `app/routes.py` | Yorum spam sınırı, CSP rapor ucu sınırı (otomatik payload denemelerini yavaşlatır) |
 
 Önemli tasarım kararları:
 
@@ -122,6 +128,20 @@ XSS'e karşı tek bir önleme güvenilmez; her katman bir öncekinin hata yapabi
 - **Sayfalarda inline JavaScript yok:** bu sayede CSP `'unsafe-inline'` olmadan uygulanabiliyor.
 - **`X-XSS-Protection: 0`:** eski tarayıcıların XSS filtresi kaldırıldı ve kendisi bilgi sızdırma açıklarına yol açıyordu. OWASP önerisi kapatıp CSP kullanmaktır.
 
+## Kimlik doğrulama ve oturum güvenliği
+
+| Önlem | Nerede | Açıklama |
+|---|---|---|
+| **Şifre hash'leme** | `app/models.py` | scrypt + rastgele tuz (Werkzeug). Düz metin asla saklanmaz; doğrulama sabit zamanlıdır. |
+| **Şifre politikası** | `app/password_policy.py` | En az 10, en fazla 128 karakter (üst sınır hash DoS'una karşı). Yaygın şifreler, kullanıcı adını içeren şifreler ve 4'ten az farklı karakterli şifreler reddedilir. NIST SP 800-63B'ye uygun olarak "büyük harf + sembol" zorunluluğu yoktur. |
+| **Hesap kilitleme** | `app/routes.py` | Bir hesaba 15 dakikada 5 hatalı denemeden sonra hesap 15 dakika kilitlenir (doğru şifre de reddedilir). |
+| **IP sınırı** | `app/routes.py` | Bir IP'den 15 dakikada 20 hatalı giriş; tek makineden çok hesaba deneme (password spraying) engellenir. Kayıt: IP başına saatte 5. |
+| **Kullanıcı adı tahminine karşı** | `app/routes.py` | "Kullanıcı yok" ve "şifre yanlış" aynı mesajı verir; kullanıcı yoksa da sahte bir hash doğrulanır, böylece yanıt süresi farkı (timing attack) oluşmaz. Kilit mesajı da kullanıcının varlığını ele vermez. |
+| **Büyük/küçük harf duyarsız kullanıcı adı** | `app/routes.py` | `ali` varken `Ali` kaydedilemez (taklit hesaplara karşı). |
+| **Oturum** | `app/__init__.py`, `app/routes.py` | Girişte oturum sıfırlanır (session fixation), 2 saat sonra düşer, çerez HttpOnly + SameSite=Lax, HTTPS'te Secure. Silinen kullanıcının eski oturumu temizlenir. |
+| **Önbellek** | `app/security_headers.py` | Dinamik sayfalar `Cache-Control: no-store`; çıkıştan sonra "geri" tuşuyla görüntülenemez. |
+| **Güvenlik logları** | `app/routes.py` | Hatalı ve engellenen girişler kullanıcı adı ve IP ile loglanır (`%r` ile; log injection yok). |
+
 ## Proje yapısı
 
 ```
@@ -130,6 +150,8 @@ app/
   models.py            User, Movie, Comment
   routes.py            Sayfalar ve form işlemleri
   sanitizer.py         nh3 temizleyici (izin listesi)
+  password_policy.py   Şifre politikası
+  rate_limit.py        İstek sınırlama / kaba kuvvet koruması
   security_headers.py  CSP ve HTTP güvenlik başlıkları
   demo.py              Sunum demosu (varsayılan kapalı)
   seed.py              Örnek filmler
@@ -145,9 +167,11 @@ requirements.txt       Sabitlenmiş bağımlılıklar
 
 Bu bir ders projesidir; odak XSS'tir. Gerçek bir yayına çıkmadan önce şunlar da ele alınmalıdır:
 
-- **Giriş denemesi sınırı yok:** kaba kuvvet (brute force) saldırılarına karşı rate limiting veya hesap kilitleme eklenmedi.
+- **İstek sayaçları bellekte:** rate limiting sayaçları sunucu yeniden başlayınca sıfırlanır ve birden fazla worker arasında paylaşılmaz. Yayında Redis gibi ortak bir depo gerekir. Reverse proxy arkasında `ProxyFix` ile gerçek istemci IP'si ayarlanmalıdır.
+- **Hesap kilitleme kötüye kullanılabilir:** saldırgan bilerek hatalı şifre girerek bir hesabı 15 dakika kilitleyebilir. Kilit kısa tutularak etkisi sınırlandı; gerçek sistemde CAPTCHA veya e-posta doğrulaması eklenebilir.
+- **İki faktörlü doğrulama (2FA), şifre değiştirme ve şifre sıfırlama yok.**
 - **HTTPS yok:** yerelde HTTP ile çalışır. Yayında HTTPS ve `SESSION_COOKIE_SECURE=True` gerekir; HSTS başlığı HTTPS'te otomatik eklenir.
 - **CSP raporlama:** `report-uri` kullanıldı (yaygın destek). Yeni standart `report-to` henüz eklenmedi. Rapor ucunda istek sınırlaması yok; sadece içerik boyutu kısıtlı.
 - **DOM tabanlı XSS:** uygulamada istemci tarafı JavaScript olmadığı için bu türe açık bir yüzey yok. İleride JS eklenirse kullanıcı verisi `innerHTML` yerine `textContent` ile yazılmalıdır.
 - **Geliştirme sunucusu:** `run.py` Flask'ın geliştirme sunucusunu kullanır; yayında gunicorn/waitress gibi bir WSGI sunucusu gerekir.
-- **CSP'nin tarayıcıda engellemesi** otomatik testlerle doğrulanmaz (pytest tarayıcı değildir); testler başlığın doğru gönderildiğini doğrular, engelleme demo sırasında tarayıcıda gösterilir.
+- **Tarayıcı testleri sadece Chrome/Chromium ile** yapılır; Firefox ve Safari'nin CSP davranışı ayrıca test edilmedi.
