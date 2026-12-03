@@ -71,6 +71,12 @@ $env:XSS_DEMO="1"; .venv\Scripts\python run.py
 XSS_DEMO=1 .venv/bin/python run.py
 ```
 
+Saldırı yorumlarını tek tek yazmak yerine, sunucuyu başlatmadan önce hazır veriyi yükleyebilirsiniz (`demo_saldirgan` hesabı ve Esaretin Bedeli sayfasında 8 saldırı yorumu):
+
+```powershell
+.venv\Scripts\python demo_hazirla.py
+```
+
 Sonra http://127.0.0.1:5000/demo/ adresini açın. Aynı yorumlar dört farklı modda gösterilir:
 
 |  | CSP kapalı | CSP açık |
