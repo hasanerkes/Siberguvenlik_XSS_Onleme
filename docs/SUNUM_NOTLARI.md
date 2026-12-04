@@ -12,21 +12,23 @@ Demo bir sorun çıkarırsa atlanır: aynı sonuçlar slayt 3, 7 ve 8'deki ekran
 
 Komutların hepsi proje klasöründe, PowerShell'de çalıştırılır.
 
-| # | Yapılacak | Komut / nasıl |
-|---|---|---|
-| 1 | Testler geçiyor mu? | `.venv\Scripts\python -m pytest -q` → **282 passed** görülmeli |
-| 2 | Demo verisini hazırla | `.venv\Scripts\python demo_hazirla.py` |
-| 3 | Sunucuyu demo modunda başlat | `$env:XSS_DEMO="1"; .venv\Scripts\python run.py` |
-| 4 | Tarayıcıda prova | `http://127.0.0.1:5000/demo/` açılıyor mu, zafiyetli modda uyarı kutuları çıkıyor mu |
-| 5 | Sekmeleri hazırla | Aşağıdaki "Hazır sekmeler" listesi |
-| 6 | Sunum dosyası | `siber_konu_sunum_dolu.pptx`, Sunucu Görünümü (konuşmacı notları görünsün) |
+| #   | Yapılacak                    | Komut / nasıl                                                                        |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | Testler geçiyor mu?          | `.venv\Scripts\python -m pytest -q` → **282 passed** görülmeli                       |
+| 2   | Demo verisini hazırla        | `.venv\Scripts\python demo_hazirla.py`                                               |
+| 3   | Sunucuyu demo modunda başlat | `$env:XSS_DEMO="1"; .venv\Scripts\python run.py`                                     |
+| 4   | Tarayıcıda prova             | `http://127.0.0.1:5000/demo/` açılıyor mu, zafiyetli modda uyarı kutuları çıkıyor mu |
+| 5   | Sekmeleri hazırla            | Aşağıdaki "Hazır sekmeler" listesi                                                   |
+| 6   | Sunum dosyası                | `siber_konu_sunum_dolu.pptx`, Sunucu Görünümü (konuşmacı notları görünsün)           |
 
 **Ne yapar `demo_hazirla.py`?**
+
 - `demo_saldirgan` adlı test hesabını oluşturur. Şifresi: `film-sunumu-2026` (sadece bu bilgisayardaki demo hesabı).
 - Esaretin Bedeli (film 1) sayfasındaki yorumları silip 8 hazır saldırı yorumunu ekler.
 - Bu yüzden sunumda yorumları elle yazmaya gerek yok. Elle yazılırsa **dakikada en fazla 5 yorum** gönderilebilir (yorum sınırı), 6. yorum "Çok hızlı yorum gönderiyorsunuz" uyarısı verir.
 
 **Hazır sekmeler** (Chrome'da bu sırayla açık dursun):
+
 1. `http://127.0.0.1:5000/demo/karsilastir/1`: ham / temiz karşılaştırması
 2. `http://127.0.0.1:5000/demo/film/1/zafiyetli`: **bunu önceden açmayın**, sunumda açılacak (uyarı kutuları açılınca çıkar)
 3. `http://127.0.0.1:5000/film/1`: sitenin normal hali
@@ -35,6 +37,7 @@ Komutların hepsi proje klasöründe, PowerShell'de çalıştırılır.
 F12 (Geliştirici Araçları) > **Console** sekmesini önceden açmak sadece-csp adımında işe yarar.
 
 **Dikkat:**
+
 - Demo modunda her sayfanın üstünde kırmızı "DEMO MODU AÇIK" şeridi görünür. Bu normaldir; demo modu kapalıyken bu sayfalar hiç yoktur (404).
 - Sunucuyu yeniden başlatırsanız giriş kilitleri ve yorum sınırları sıfırlanır (sayaçlar bellekte tutulur).
 - Projeyi normal başlatmak (demo kapalı) için: `$env:XSS_DEMO=$null; .venv\Scripts\python run.py`
@@ -43,40 +46,42 @@ F12 (Geliştirici Araçları) > **Console** sekmesini önceden açmak sadece-csp
 
 ## 2. Slayt slayt akış
 
-| Slayt | Başlık | Sunan | Süre |
-|---|---|---|---|
-| 1 | Kapak | Hasan Erkeş | 0,5 dk |
-| 2 | Ekip ve görev dağılımı | Hasan Erkeş | 1 dk |
-| 3 | XSS nedir? Tek bir yorumla saldırı | Hasan Erkeş | 1,5 dk |
-| 4 | Yazılım projesi ve güvenlik kapsamı | Hasan Erkeş | 1,5 dk |
-| 5 | Risk ve olası etkisi | Hasan Erkeş (R1, R2), Hasan Emre Geriş (R3) | 2,5 dk |
-| 6 | Güvenlik önlemi ve gerekçesi | Hasan Erkeş (R1, R2), Hasan Emre Geriş (R3) | 2,5 dk |
-| 7 | Projeden kanıt (Şekil 2) + **XSS demosu** | Hasan Erkeş | 2 dk + 3 dk demo |
-| 8 | Tarayıcı testi ve hesap kilidi (Şekil 3) + **kilit demosu** | Hasan Emre Geriş | 2 dk + 1 dk demo |
-| 9 | Sonuç, sınırlılık ve sonraki kontrol | Hasan Emre Geriş | 1,5 dk |
-| 10 | Kaynaklar ve sorular | Hasan Emre Geriş | 0,5 dk |
+| Slayt | Başlık                                                      | Sunan                                       | Süre             |
+| ----- | ----------------------------------------------------------- | ------------------------------------------- | ---------------- |
+| 1     | Kapak                                                       | Hasan Erkeş                                 | 0,5 dk           |
+| 2     | Ekip ve görev dağılımı                                      | Hasan Emre Geriş                            | 1 dk             |
+| 3     | XSS nedir? Tek bir yorumla saldırı                          | Hasan Erkeş                                 | 1,5 dk           |
+| 4     | Yazılım projesi ve güvenlik kapsamı                         | Hasan Emre Geriş                            | 1,5 dk           |
+| 5     | Risk ve olası etkisi                                        | Hasan Erkeş (R1, R2), Hasan Emre Geriş (R3) | 2,5 dk           |
+| 6     | Güvenlik önlemi ve gerekçesi                                | Hasan Erkeş (R1, R2), Hasan Emre Geriş (R3) | 2,5 dk           |
+| 7     | Projeden kanıt (Şekil 2) + **XSS demosu**                   | Hasan Erkeş                                 | 2 dk + 3 dk demo |
+| 8     | Tarayıcı testi ve hesap kilidi (Şekil 3) + **kilit demosu** | Hasan Emre Geriş                            | 2 dk + 1 dk demo |
+| 9     | Sonuç, sınırlılık ve sonraki kontrol                        | Hasan Emre Geriş                            | 1,5 dk           |
+| 10    | Kaynaklar ve sorular                                        | Hasan Emre Geriş                            | 0,5 dk           |
 
 Her slaytın ayrıntılı konuşmacı notu PowerPoint'te slaytın altındaki "Notlar" alanında.
 
 ### Slayt 3: XSS nedir? (anlatım için)
+
 - Tek cümle: **"Saldırgan yorum yerine kod yazar; site bunu olduğu gibi gösterirse, filmi açan herkesin tarayıcısı o kodu çalıştırır."**
 - Şekil 1'deki iki ekran **aynı sayfa, aynı yorumlar**. Fark sadece korumanın açık olup olmaması.
 - Neden tehlikeli: kullanıcının oturumuyla işlem yapılabilir, sahte giriş formu gösterilebilir, sayfa tahrif edilebilir.
 - Üç tür XSS var; bizi ilgilendiren ikisi:
-  - **Kalıcı (stored):** yorum gibi veritabanına kaydedilip herkese gösterilen. Ana senaryomuz (R1).
-  - **Yansıyan (reflected):** arama gibi, URL'deki girdinin sayfaya geri yazılması (R2).
-  - DOM tabanlı: tarayıcıdaki JavaScript'ten kaynaklanır. Sitede istemci JavaScript'i olmadığı için kapsam dışı.
+   - **Kalıcı (stored):** yorum gibi veritabanına kaydedilip herkese gösterilen. Ana senaryomuz (R1).
+   - **Yansıyan (reflected):** arama gibi, URL'deki girdinin sayfaya geri yazılması (R2).
+   - DOM tabanlı: tarayıcıdaki JavaScript'ten kaynaklanır. Sitede istemci JavaScript'i olmadığı için kapsam dışı.
 
 ### Slayt 5-6: Riskler ve önlemler (kim neyi söyler)
+
 - **Hasan Erkeş, R1:** "Yorumlar herkese açık; tek bir zararlı yorum, filmi açan herkesi etkiler. Bu yüzden önce R1'i ele aldık."
-- **Hasan Erkeş, önlem:** iki katman.
-  - Temizleyici (nh3): yorumu kaydetmeden önce sadece izin verilen etiketleri bırakır (kalın, italik, liste, https link). Geri kalan her şey silinir. Bu bir **izin listesi**: "kötüleri yasakla" değil, "iyileri kabul et".
-  - Tarayıcı kuralı (CSP): sunucu her sayfayla birlikte tarayıcıya "sadece bu sitenin kendi .js dosyalarını çalıştır" der. Temizleyici bir şeyi kaçırsa bile tarayıcı çalıştırmaz.
+- **Hasan Emre Geriş, önlem:** iki katman.
+   - Temizleyici (nh3): yorumu kaydetmeden önce sadece izin verilen etiketleri bırakır (kalın, italik, liste, https link). Geri kalan her şey silinir. Bu bir **izin listesi**: "kötüleri yasakla" değil, "iyileri kabul et".
+   - Tarayıcı kuralı (CSP): sunucu her sayfayla birlikte tarayıcıya "sadece bu sitenin kendi .js dosyalarını çalıştır" der. Temizleyici bir şeyi kaçırsa bile tarayıcı çalıştırmaz.
 - **Hasan Erkeş, R2:** autoescape: kullanıcının yazdığı `<` ve `>` işaretleri ekranda yazı olarak görünür, kod olarak yorumlanmaz.
 - **Hasan Emre Geriş, R3:** "XSS saldırısı için saldırganın güvenilen bir hesaba ihtiyacı var. Şifre tahminini zorlaştırdık."
-  - Aynı hesaba 15 dakikada 5 yanlış şifre → hesap 15 dk kilitlenir. Aynı bilgisayardan 20 yanlış deneme → o bilgisayar kilitlenir.
-  - Şifre en az 10 karakter; "1234567890", "galatasaray" gibi yaygın şifreler ve kullanıcı adını içeren şifreler reddedilir.
-  - Dezavantajı dürüstçe söyleyin: başkası bilerek yanlış şifre girip bir hesabı 15 dk kilitleyebilir.
+   - Aynı hesaba 15 dakikada 5 yanlış şifre → hesap 15 dk kilitlenir. Aynı bilgisayardan 20 yanlış deneme → o bilgisayar kilitlenir.
+   - Şifre en az 10 karakter; "1234567890", "galatasaray" gibi yaygın şifreler ve kullanıcı adını içeren şifreler reddedilir.
+   - Dezavantajı dürüstçe söyleyin: başkası bilerek yanlış şifre girip bir hesabı 15 dk kilitleyebilir.
 
 ---
 
@@ -87,32 +92,37 @@ Her adımda **önce ne olacağını söyleyin, sonra gösterin.**
 ### Demo A: XSS (Hasan Erkeş, slayt 7'den sonra, ~3 dk)
 
 **A1. Ham / temiz karşılaştırma** (sekme 1: `/demo/karsilastir/1`)
+
 - "Sol sütun saldırganın yazdığı, sağ sütun veritabanına kaydedilen hali."
 - `<script>`, `onerror`, `svg onload` satırlarında sağ taraf **boş**: zararlı kod tamamen silindi.
 - `javascript:` linkte link adresi silindi, sadece "Fragmanı izle" yazısı kaldı.
 - Son satırda kalın, italik yazı ve IMDb linki **duruyor**; linke otomatik `rel="noopener noreferrer nofollow"` eklendi.
 
 **A2. Korumasız mod** (adres: `/demo/film/1/zafiyetli`)
+
 - Söyleyin: "Şimdi iki korumayı da kapatıyoruz. Bu sayfa sitenin korumasız olsaydı nasıl görüneceğini gösteriyor."
 - Sırayla **4 uyarı kutusu** açılır. Her birinde "Tamam"a basın:
-  1. `XSS: onerror`
-  2. `Cerezler: ` → **çerez boş görünür**. "Oturum çerezimiz HttpOnly; JavaScript onu okuyamıyor. Ama kod yine de kullanıcı adına işlem yapabilir, o yüzden asıl hedef kodun hiç çalışmaması."
-  3. `XSS: script etiketi`
-  4. `XSS: svg onload`
+   1. `XSS: onerror`
+   2. `Cerezler: ` → **çerez boş görünür**. "Oturum çerezimiz HttpOnly; JavaScript onu okuyamıyor. Ama kod yine de kullanıcı adına işlem yapabilir, o yüzden asıl hedef kodun hiç çalışmaması."
+   3. `XSS: script etiketi`
+   4. `XSS: svg onload`
 - Ardından ekranı kırmızı **"Bu site hacklendi!"** kaplar. Sayfadaki linkler artık tıklanamaz; sonraki moda adres çubuğundan geçin.
 
 **A3. Sadece tarayıcı kuralı** (adres çubuğunda `zafiyetli` yerine `sadece-csp` yazın)
+
 - "Temizleyiciyi kapattık; zararlı kod sayfanın içinde duruyor. Ama CSP açık."
 - Hiçbir uyarı kutusu açılmaz, sayfa bozulmaz.
 - İsterseniz F12 > Console: kırmızı `Refused to execute inline event handler...` satırları. "Tarayıcı kodu gördü ve reddetti."
 - Sunucu terminalinde `CSP ihlali` satırları: "Saldırıyı sadece durdurmuyoruz, kayda da geçiyor."
 
 **A4. Normal site** (sekme 3: `/film/1`)
+
 - "Sitenin gerçek hali: iki koruma birlikte. Aynı 8 yorum, hepsi zararsız metin."
 
 ### Demo B: Hesap kilidi (Hasan Emre Geriş, slayt 8'den sonra, ~1 dk)
 
 Sekme 4: `/giris`. **Kullanıcı adı olarak `kilit_testi` yazın** (demo hesabını kilitlememek için; olmayan bir hesapta da kilit aynı çalışır).
+
 1. Rastgele yanlış şifreyle 5 kez "Giriş Yap": her seferinde "Kullanıcı adı veya şifre hatalı."
 2. 6. deneme: **"Çok fazla deneme yapıldı. Lütfen 15 dakika sonra tekrar deneyin."**
 3. Söyleyin: "Hesabın var olup olmadığını da ele vermiyor: olmayan bir kullanıcı adında da mesaj aynı. Kullanıcı yokken bile şifre kontrolü yapılıyor ki cevap süresinden de anlaşılmasın."
@@ -129,14 +139,15 @@ Bonus (zaman kalırsa, normal sitede): arama kutusuna `"><img src=x onerror=aler
 - Hasan Erkeş'in testleri (134): 36 bilinen XSS saldırı kalıbı, temizleyicinin tekrar uygulanınca aynı sonucu vermesi (mXSS kontrolü), güvenlik başlıkları, demo modunun kilitleri.
 - Hasan Emre Geriş'in testleri (148): şifre kuralları, hesap kilidi, istek sınırları, oturum, her film sayfası. **5 tanesi gerçek Chrome'da çalışır** (Playwright):
 
-  | Mod | Uyarı kutusu | CSP engellemesi |
-  |---|---|---|
-  | Korumasız (zafiyetli) | 4 | 0 |
-  | Sadece CSP | 0 | 5 |
-  | Sadece temizleyici | 0 | 0 |
-  | Güvenli | 0 | 0 |
+   | Mod                   | Uyarı kutusu | CSP engellemesi |
+   | --------------------- | ------------ | --------------- |
+   | Korumasız (zafiyetli) | 4            | 0               |
+   | Sadece CSP            | 0            | 5               |
+   | Sadece temizleyici    | 0            | 0               |
+   | Güvenli               | 0            | 0               |
 
-  Korumasız satır **kontrol grubu**: saldırılar orada gerçekten çalıştığı için diğer satırlardaki "0" anlamlı.
+   Korumasız satır **kontrol grubu**: saldırılar orada gerçekten çalıştığı için diğer satırlardaki "0" anlamlı.
+
 - **Kod denetimi testleri:** birisi şablona yeni bir `|safe` veya satır içi script eklerse test kırılır. Güvenlik kararı kodda "korunuyor".
 - Testlerin yakaladığı gerçek bir hata: kilit mesajı "15 dakika" yerine "16 dakika" diyordu (bir saniyelik yuvarlama hatası). Düzeltildi.
 
