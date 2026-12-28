@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Hesabım | Film İnceleme{% endblock %}
+{% block content %}
+  <h1 class="page-title">Hesabım</h1>
+  <div class="account-grid">
+    <form method="post" action="{{ url_for('main.change_password') }}" class="panel auth-form">
+      <h2>Şifre değiştir</h2>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="current">Mevcut şifre</label>
+      <input id="current" name="current" type="password" required maxlength="{{ max_password_len }}"
+             autocomplete="current-password">
+      <label for="new">Yeni şifre</label>
+      <input id="new" name="new" type="password" required minlength="{{ min_password_len }}"
+             maxlength="{{ max_password_len }}" autocomplete="new-password" aria-describedby="new-help">
+      <small class="muted" id="new-help">En az {{ min_password_len }} karakter. Şifre değişince diğer cihazlardaki oturumlar kapanır.</small>
+      <button type="submit" class="btn btn-primary btn-block">Şifreyi Değiştir</button>
+    </form>
+
+    <section class="panel">
+      <h2>Oturumlar</h2>
+      <p>Açık oturum sayısı: <strong>{{ session_count }}</strong></p>
+      <p class="muted">Bir oturum girişten {{ session_hours }} saat sonra kendiliğinden kapanır. Tanımadığınız bir oturum varsa hepsini kapatın ve şifrenizi değiştirin.</p>
+      <form method="post" action="{{ url_for('main.logout_all') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">Tüm Cihazlardan Çık</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

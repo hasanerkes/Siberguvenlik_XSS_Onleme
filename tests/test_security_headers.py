@@ -92,6 +92,25 @@ def test_templates_have_no_inline_script_or_style():
         assert not re.search(r"\sstyle\s*=", text, re.I), name
 
 
+def test_variables_only_in_safe_output_contexts():
+    """Bağlama uygun çıktı kodlama: autoescape HTML metninde ve TIRNAKLI
+    niteliklerde korur. Tırnaksız nitelik, <script>/<style> içi ve yorum
+    satırı gibi bağlamlarda yetmez; şablonlarda değişken oralara konamaz."""
+    for name, text in _template_sources():
+        assert not re.search(r"=\s*\{\{", text), f"tırnaksız nitelik: {name}"
+        assert not re.search(r"<(script|style)\b[^>]*>[^<]*\{\{", text, re.I), name
+        assert not re.search(r"<!--[^>]*\{\{", text), name
+
+
+def test_url_attributes_only_from_url_for():
+    """href/src bağlamında kaçış yetmez (javascript: şeması kaçıştan geçer).
+    Şablonlarda URL nitelikleri sadece url_for ile üretilir; kullanıcının
+    linkleri nh3'ün şema izin listesinden geçer."""
+    for name, text in _template_sources():
+        for expr in re.findall(r"\b(?:href|src|action)=\"\{\{(.*?)\}\}", text, re.S):
+            assert expr.strip().startswith("url_for("), f"{name}: {expr}"
+
+
 def test_templates_have_no_inline_event_handlers():
     for name, text in _template_sources():
         assert not re.search(r"\son[a-z]+\s*=", text, re.I), name

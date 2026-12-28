@@ -1,141 +1,199 @@
 # Sunum Notları: Film Yorumlarında XSS Önleme
 
-Takım içi kullanım için. Önerilen süre: 15-20 dakika sunum, 5-10 dakika soru-cevap.
+Takım içi kullanım için. BLMS418 Siber Güvenlik.
+Sunanlar: Hasan Erkeş, Hasan Emre Geriş.
 
-## Sunumdan önce kontrol listesi
+Süre hedefi: **yaklaşık 19 dakika** (slaytlar 15,5 dk + canlı demo 3,5 dk), ardından soru-cevap. Hocanın verdiği süre 15–20 dakika.
+Demo sorun çıkarırsa atlayın: aynı sonuçlar slayt 3, 8, 9 ve 10'da var.
 
-- [ ] `.venv` kurulu, `python -m pytest -q` çalışıyor ve 134 test geçiyor
-- [ ] Eski veritabanı silindi: `instance/filmler.db` (temiz başlangıç için)
-- [ ] Demo modunda sunucu açık: `$env:XSS_DEMO="1"; .venv\Scripts\python run.py`
-- [ ] Tarayıcıda prova yapıldı (alert açılıyor mu, CSP Console'da görünüyor mu)
-- [ ] Tarayıcıda F12 Geliştirici Araçları açık, Console sekmesi seçili
-- [ ] Sunucu terminali görünür (CSP ihlali logları burada düşer)
-- [ ] Demo kullanıcısı önceden kaydedildi (ör. `saldirgan` / `sifre12345`)
-- [ ] Payload'lar `/demo/` sayfasından kopyalanmaya hazır
+---
 
-## Önerilen slayt akışı
+## 1. Sunumdan önce (~10 dk)
 
-### 1. Problem: XSS nedir? (2 dk)
+Komutlar proje klasöründe, PowerShell'de çalıştırılır.
 
-- Saldırganın, kurbanın tarayıcısında **sitenin kendi kimliğiyle** JavaScript çalıştırması.
-- Üç tür: **Stored** (yorum gibi kaydedilen, bizim senaryomuz), **Reflected** (URL'den yansıyan, arama sayfası), **DOM tabanlı** (istemci JS'inde).
-- Neden tehlikeli: oturum ele geçirme, kullanıcı adına işlem yapma, sahte giriş formu (phishing), sayfa tahrifatı.
-- OWASP Top 10 listesinde "Injection" kategorisi altında yer alır (madde numarası sürüme göre değişir; sunumdan önce güncel listeye bakın).
-
-### 2. Neden film yorumları? (1 dk)
-
-- Yorumlar **herkesin yazabildiği** ve **herkesin gördüğü** içerik: stored XSS'in klasik hedefi.
-- Kullanıcılar biçimlendirme (kalın, italik, link) ister. Geliştiricinin "kolay yol"u şablona `|safe` eklemektir. Asıl zafiyet buradan doğar.
-
-### 3. Canlı demo: saldırı (4 dk)
-
-Aşağıdaki [Demo senaryosu](#demo-senaryosu) bölümünü takip edin.
-
-### 4. Savunma katmanları (5 dk)
-
-Her katman için ilgili dosyayı ekranda gösterin; kodda `GÜVENLİK:` ile başlayan yorumlar anlatım içindir.
-
-| Katman | Dosya | Anlatılacak tek cümle |
+| # | Yapılacak | Komut / nasıl |
 |---|---|---|
-| Autoescape | `templates/*.html` | `{{ }}` her şeyi metne çevirir; `\|safe` bilinçli ve tek noktada |
-| nh3 sanitizer | `app/sanitizer.py` | Kara liste değil beyaz liste: izin verilmeyen her şey silinir |
-| CSP | `app/security_headers.py` | Sızan bir script olsa bile tarayıcı çalıştırmaz |
-| Etki azaltma | `app/__init__.py` | HttpOnly çerez, CSRF token, SameSite |
+| 1 | Testler geçiyor mu? | `.venv\Scripts\python -m pytest -q` → **367 passed** görülmeli (Playwright kurulu değilse 354 passed, 1 skipped) |
+| 2 | Demo verisini hazırla | `.venv\Scripts\python demo_hazirla.py` |
+| 3 | Sunucuyu demo modunda başlat | `$env:XSS_DEMO="1"; .venv\Scripts\python run.py` |
+| 4 | İki tarayıcıda giriş yap | Chrome ve Edge'de `http://127.0.0.1:5000/giris`; kullanıcı `demo_saldirgan`, şifre `film-sunumu-2026` |
+| 5 | Sekmeleri hazırla | Aşağıdaki liste |
+| 6 | Sunum dosyası | `siber_konu_sunum_final.pptx`, Sunucu Görünümü |
 
-### 5. Testler (2 dk)
+`demo_hazirla.py` ne yapar: `demo_saldirgan` hesabını oluşturur (yalnızca bu bilgisayarda); Esaretin Bedeli sayfasına 7 saldırı ve 1 zararsız yorum, Baba sayfasına yönlendirme saldırısı ekler. İki filmdeki eski yorumları siler.
 
-- 134 otomatik test. Öne çıkanlar:
-  - 36 bilinen saldırı kalıbı (OWASP ve PortSwigger cheat sheet'lerinden)
-  - **Idempotency testi:** temiz çıktı tekrar temizlenince değişmemeli; değişirse mXSS riski var demektir
-  - **Kod denetimi testleri:** biri şablona yeni `|safe` veya inline script eklerse test kırılır. Güvenlik kararı kodda "korunuyor".
-- Ekranda `python -m pytest -q` çalıştırın.
+**Chrome sekmeleri:**
 
-### 6. Sınırlar ve sonuç (1 dk)
+1. `http://127.0.0.1:5000/film/1`: sitenin normal hali
+2. `http://127.0.0.1:5000/hesap`: oturum demosu
+3. Boş sekme: zafiyetli sayfa burada açılacak. **Önceden açmayın**, uyarı kutuları hemen çıkar.
 
-- README'deki "Bilinen sınırlar" bölümü: rate limiting, HTTPS, DOM XSS.
-- Ana mesaj: **Tek bir önleme güvenme.** Doğrulama + kaçış + temizleme + CSP + etki azaltma.
+**Edge:** `http://127.0.0.1:5000/hesap` açık dursun.
 
-## Demo senaryosu
+**Dikkat:**
 
-Her adımda "beklenen" sonucu önceden söyleyin, sonra gösterin.
+- Sunucuyu yeniden başlatırsanız oturumlar düşer; 4. adımı tekrarlayın.
+- Oturum girişten 2 saat sonra kapanır. Girişi sunumdan hemen önce yapın.
+- Demo modunda sayfaların üstünde kırmızı "DEMO MODU AÇIK" şeridi görünür. Normaldir.
 
-**Hazırlık:** `saldirgan` kullanıcısıyla giriş yapın. Bir filmin (ör. Matrix) normal sayfasına aşağıdaki yorumları ekleyin:
+---
 
-1. `<b>Harika</b> bir film, <i>kesinlikle</i> izleyin! <a href="https://www.imdb.com/">IMDb</a>` (masum biçimlendirme)
-2. `<img src=x onerror="alert('XSS: onerror')">`
-3. `<img src=x onerror="alert('Cerezler: ' + document.cookie)">`
-4. Sayfa tahrifatı payload'ı (`/demo/` sayfasındaki listeden)
+## 2. Slayt slayt akış
 
-**Adım 1: `zafiyetli` modu** (`/demo/` > Matrix > zafiyetli)
-- Alert açılır. "Bu yorum her ziyaretçinin tarayıcısında çalışır."
-- Çerez alert'inde oturum çerezi **görünmez**: HttpOnly'nin etkisi. "Ama XSS yine de kullanıcı adına istek atabilir; bu yüzden asıl hedef XSS'i hiç oluşturmamak."
-- Kırmızı tahrifat ekranı sayfayı kaplar. Sayfadaki linkler artık tıklanamaz; sonraki moda adres çubuğundan geçin (URL'nin sonundaki `zafiyetli` yerine `sadece-csp` yazın).
+| Slayt | Başlık | Sunan | Süre |
+|---|---|---|---|
+| 1 | Kapak | Hasan Erkeş | 0,5 dk |
+| 2 | Ekip ve görev dağılımı | Hasan Erkeş | 0,5 dk |
+| 3 | XSS nedir? + güvenlik sorusu | Hasan Erkeş | 1,5 dk |
+| 4 | Yazılım projesi ve güvenlik kapsamı | Hasan Erkeş | 1 dk |
+| 5 | Bir yorumun yolu ve koruma katmanları | Hasan Emre Geriş | 1,5 dk |
+| 6 | Risk ve olası etkisi | Hasan Erkeş (R1, R2), Hasan Emre Geriş (R3) | 2 dk |
+| 7 | Güvenlik önlemi ve gerekçesi | Hasan Erkeş (R1, R2), Hasan Emre Geriş (R3) | 2 dk |
+| 8 | Kanıt: temizleyici + **Demo A** | Hasan Erkeş | 1,5 + 2,5 dk |
+| 9 | Kanıt: tek katman yetmiyor | Hasan Emre Geriş | 1,5 dk |
+| 10 | Kanıt: oturum + **Demo B** | Hasan Emre Geriş | 1,5 + 1 dk |
+| 11 | Sonuç, sınırlılık ve sonraki kontrol | Hasan Emre Geriş | 1,5 dk |
+| 12 | Kaynaklar ve sorular | Hasan Emre Geriş | 0,5 dk |
 
-**Adım 2: `sadece-csp` modu**
-- Sayfanın kaynağında (Ctrl+U) zararlı HTML **duruyor**, ama hiçbir şey çalışmıyor.
-- F12 Console'da `Refused to execute inline event handler...` benzeri CSP hataları.
-- Sunucu terminalinde `CSP ihlali` logları: "Saldırıyı sadece engellemiyoruz, tespit de ediyoruz."
+Her slaytta ne söyleneceği PowerPoint'te "Notlar" alanında.
 
-**Adım 3: `sadece-nh3` modu ve "ham / temiz" sayfası**
-- CSP yok ama zararlı kısımlar sunucuda silinmiş; kalın yazı ve IMDb linki duruyor.
-- "ham / temiz" sayfasında sol sütun: kullanıcının gönderdiği; sağ sütun: veritabanına kaydedilen temiz HTML.
-- IMDb linkine otomatik eklenen `rel="noopener noreferrer nofollow"` niteliğini gösterin.
+**Hocanın konu başlıkları nerede?** Stored/reflected XSS: slayt 3, 6. Girdi doğrulama ve çıktı kodlama: slayt 5, 7. CSP: slayt 5, 7, 9. Oturum yönetimi: slayt 5, 7, 10.
 
-**Adım 4: `guvenli` modu / normal film sayfası**
-- İki katman birlikte. "Sitenin gerçek hali bu; demo modu kapalıyken zafiyetli sayfalar hiç yok."
+---
 
-**Bonus: reflected XSS** (normal sitede, demo gerekmez)
-- Arama kutusuna `"><img src=x onerror=alert(1)>` yazın. Sayfada metin olarak görünür: autoescape.
+## 3. Canlı demo
 
-**Sıfırlama:** `/demo/` > "Tüm yorumları sil".
+Her adımda **önce ne olacağını söyleyin, sonra gösterin.**
 
-## Olası sorular ve cevaplar
+### Demo A: XSS (Hasan Erkeş, slayt 8'den sonra, 2,5 dk)
 
-**S: Neden girdi kaydedilirken HTML karakterlerini silmiyorsunuz da çıktıda kaçış yapıyorsunuz?**
-C: Aynı veri farklı bağlamlarda (HTML, JSON, e-posta) kullanılabilir; her bağlamın kaçış kuralı farklıdır. Doğru yer, verinin kullanıldığı yerdir. Biz ikisini birleştirdik: biçimlendirmeye izin verdiğimiz tek alan (yorum) kayıtta nh3 ile temizleniyor, geri kalan her şey çıktıda autoescape ile kaçışlanıyor.
+1. **Koruma kapalı:** boş sekmede `/demo/film/1/zafiyetli`. Dört uyarı kutusu açılır, hepsine "Tamam" deyin. "Cerezler:" kutusu **boştur**: oturum çerezi HttpOnly, kod onu okuyamıyor. Sonra sayfayı "Bu site hacklendi!" kaplar.
+2. **Sadece CSP:** adres çubuğunda `zafiyetli` yerine `sadece-csp` yazın. Zararlı etiketler sayfada durduğu halde hiçbir kutu açılmaz.
+3. **CSP'nin sınırı:** adreste filmi 2 yapın: `/demo/film/2/sadece-csp`. Tarayıcı kendiliğinden "Yönlendirildiniz" sayfasına gider. "Bu saldırıda JavaScript yok, CSP onu durdurmuyor."
+4. **Sitenin normal hali:** `/film/2`. Aynı yorumdan geriye yalnızca "Harika film!" kalmış. "İki katmanı bu yüzden birlikte kullanıyoruz."
 
-**S: Hem ham hem temiz yorumu saklamak risk değil mi?**
-C: Ham alan hiçbir şablonda `|safe` ile basılmıyor ve bunu bir test denetliyor. Faydası: izin listesini değiştirirsek (ör. bir etiketi kaldırırsak) tüm eski yorumları yeniden temizleyebiliriz.
+### Demo B: Oturum (Hasan Emre Geriş, slayt 10'dan sonra, 1 dk)
+
+1. Chrome'da `/hesap`: "Açık oturum sayısı: 2".
+2. "Tüm Cihazlardan Çık" düğmesine basın.
+3. Edge'de sayfayı yenileyin: giriş sayfasına düşer. "Edge'deki çerez silinmedi; sunucudaki kayıt silindiği için artık geçersiz."
+
+**Zaman kalırsa:** `/giris` sayfasında kullanıcı adı `kilit_testi`, rastgele şifreyle 6 deneme. Altıncıda "Çok fazla deneme yapıldı" çıkar.
+
+**Sunumdan sonra:** `/demo/` sayfasının altındaki "Tüm yorumları sil" düğmesi yorumları temizler.
+
+---
+
+## 4. Testler (sorulursa)
+
+- **367 otomatik test**, hepsi geçiyor. 134'ü ilk sürümden (Hasan Erkeş), 233'ü sonradan eklendi (Hasan Emre Geriş).
+- 13'ü gerçek tarayıcıda çalışır:
+
+| Mod | Uyarı kutusu | CSP engeli | Yönlendirme |
+|---|---|---|---|
+| Koruma kapalı | 4 | 0 | Gitti |
+| Sadece CSP | 0 | 5 | Gitti |
+| Sadece nh3 | 0 | 0 | Kaldı |
+| Sitenin normal hali | 0 | 0 | Kaldı |
+
+İlk satır **kontrol grubu**: saldırı orada gerçekten çalıştığı için diğer satırlardaki "0" anlamlı.
+
+- Firefox ve WebKit ile çalıştırma komutu README'de. Çalıştırırsanız rapordaki "henüz çalıştırılmadı" ifadesini ve slayt 11'i güncelleyin.
+
+---
+
+## 5. Olası sorular ve cevaplar
+
+### XSS ve temizleme (Hasan Erkeş)
 
 **S: Neden kendi regex'inizi yazmadınız?**
-C: Tarayıcılar bozuk HTML'i çok farklı şekillerde "onarır". Regex bu kuralları bilmez; tarayıcının temizleyiciden farklı yorumladığı bir girdi mXSS açığı olur. nh3, tarayıcıların kullandığı HTML5 ayrıştırma algoritmasını kullanır.
+C: Tarayıcılar bozuk HTML'i çok farklı şekillerde "onarır". Regex bu kuralları bilmez; tarayıcının temizleyiciden farklı yorumladığı bir girdi açık oluşturur (mXSS). nh3, tarayıcıların kullandığı HTML5 ayrıştırma kurallarını kullanır.
+
+**S: Kara liste ile izin listesi (beyaz liste) farkı?**
+C: Kara liste bilinen kötüleri yasaklar; listede olmayan yeni bir hile geçer. İzin listesi sadece bilinen iyileri kabul eder, bilinmeyen her şey silinir. Testlerdeki `JaVaScRiPt:` ve `&#106;avascript:` gibi varyantlar kara listenin neden yetmeyeceğini gösteriyor.
+
+**S: CSP varken temizleyiciye neden gerek var (veya tersi)?**
+C: İkisi farklı şeyleri durdurur. CSP, temizleyicinin kaçırdığı kodu tarayıcıda engeller. Ama kod içermeyen saldırıları göremez: `<meta http-equiv="refresh">` etiketi CSP açıkken ziyaretçiyi başka siteye götürdü, onu nh3 sildi. İkisini de Chrome'da ölçtük (slayt 9).
 
 **S: Neden bleach değil?**
-C: bleach 2023'te kullanımdan kaldırıldı (deprecated). nh3, Rust'taki ammonia kütüphanesine dayanır; hızlı ve aktif olarak geliştiriliyor.
+C: bleach 2023'te kullanımdan kaldırıldı. nh3, Rust'taki ammonia kütüphanesine dayanır ve aktif olarak geliştiriliyor.
 
-**S: Kara liste ile beyaz liste farkı?**
-C: Kara liste "bilinen kötüleri" yasaklar; yeni bir etiket veya kodlama hilesi listede yoksa geçer. Beyaz liste sadece bilinen iyileri kabul eder; bilinmeyen her şey reddedilir. Testlerdeki `JaVaScRiPt:`, `&#106;avascript:` ve tab karakterli varyantlar, kara listenin neden yetmeyeceğini gösterir.
-
-**S: CSP varken nh3'e neden gerek var (veya tersi)?**
-C: CSP'yi eski tarayıcılar tam desteklemeyebilir ve CSP her saldırıyı durdurmaz. Örneğin izinli etiketlerle yapılan bir sahte form veya link hâlâ görünebilir. nh3'te bir hata çıkarsa da CSP devreye girer. Demo matrisi tam olarak bunu gösteriyor.
-
-**S: `script-src 'self'` neden yeterli? Nonce veya `strict-dynamic` kullanmadınız.**
-C: Sayfalarımızda hiç inline script yok ve sunucumuz kullanıcı tarafından yüklenen dosya veya JSONP ucu barındırmıyor. Saldırganın kendi sunucumuzdan script yükletebileceği bir yol yok. İleride inline script gerekirse nonce tabanlı CSP'ye geçilir.
+**S: Neden yorumun hem ham hem temiz halini saklıyorsunuz?**
+C: Ham hali hiçbir sayfada HTML olarak basılmıyor (bunu bir test denetliyor). Faydası: izin listesini değiştirirsek eski yorumları yeniden temizleyebiliriz.
 
 **S: HttpOnly varsa XSS'in ne zararı kalır?**
-C: Çerezi çalamaz ama kullanıcının tarayıcısında, kullanıcının oturumuyla istek atabilir: yorum yazabilir, sayfadaki CSRF token'ı okuyup form gönderebilir, sahte giriş formu gösterebilir. HttpOnly etkiyi azaltır, XSS'i önlemez.
+C: Çerezi çalamaz ama kullanıcının tarayıcısında, onun oturumuyla istek atabilir: yorum yazabilir, sahte giriş formu gösterebilir. HttpOnly etkiyi azaltır, XSS'i önlemez.
 
-**S: `X-XSS-Protection` neden 0? Açmak daha güvenli olmaz mı?**
-C: Bu filtre Chrome ve Edge'den kaldırıldı, Firefox ise hiç desteklemedi. Açık olduğu dönemde kendisi siteler arası bilgi sızdırma açıklarına yol açtı. OWASP önerisi kapatmak ve CSP kullanmaktır.
+**S: Autoescape her yerde korur mu?**
+C: Hayır, bağlama bağlı. HTML metni ve tırnaklı nitelik değerlerinde korur. `<script>` bloğu, tırnaksız nitelik ve CSS içinde yetmez; bu yüzden kullanıcı verisini oralara hiç koymuyoruz. Link adresinde de yetmez, çünkü `javascript:` yazısında kodlanacak karakter yok; orada nh3'ün http/https izin listesi korur. Bir test, şablonlara yanlış bağlamda değişken eklenmesini engelliyor.
 
-**S: Autoescape her bağlamda korur mu?**
-C: Hayır. HTML metni ve tırnaklı nitelik değerlerinde korur. Tırnaksız nitelik, `<script>` bloğu içi, `href` içindeki URL ve CSS bağlamlarında yetmez. Bu yüzden kullanıcı verisini bu bağlamlara hiç koymuyoruz; linkler `url_for` ile üretiliyor, kullanıcı linkleri ise nh3 tarafından şema kontrolünden geçiyor.
+**S: Girdi doğrulama XSS'i önler mi?**
+C: Tek başına hayır. Yorumda `<` karakteri meşru olabilir ("5 < 10"). Doğrulama beklenmeyen veriyi erken eler: uzunluk, kullanıcı adında izin listesi, görünmez karakterler. Asıl korumayı temizleme ve çıktı kodlama sağlar.
 
-**S: Demo modu projeye zafiyet eklemiyor mu?**
-C: Üç kilitle sınırlandı: varsayılan kapalı (adresler hiç yok), sadece yerel IP, ve URL'den girdi almıyor. Testler üçünü de doğruluyor. Zafiyetli satır kodda açıkça işaretli ve `|safe` denetim testinde izin listesinde ayrıca yazıyor.
+**S: Demo modu projeye açık eklemiyor mu?**
+C: Üç kilit var: varsayılan kapalı (adresler hiç yok, 404), sadece bu bilgisayardan erişilir, saldırı girdisi URL'den alınmaz. Üçünü de testler doğruluyor.
 
-**S: DOM tabanlı XSS'e karşı ne yaptınız?**
-C: Uygulamada istemci tarafı JavaScript yok, dolayısıyla bu türün saldırı yüzeyi yok. JS eklenirse kural: kullanıcı verisi `innerHTML` ile değil `textContent` ile yazılır; CSP de ek koruma sağlar.
+**S: `X-XSS-Protection` neden 0?**
+C: Bu eski tarayıcı filtresi Chrome ve Edge'den kaldırıldı ve kendisi bilgi sızdırma açıklarına yol açtı. OWASP önerisi kapatmak ve CSP kullanmak.
+
+### Oturum, hesap güvenliği ve testler (Hasan Emre Geriş)
+
+**S: Oturumu nasıl yönetiyorsunuz?**
+C: Girişte 256 bitlik rastgele bir anahtar üretiliyor. Anahtar çerezde, SHA-256 özeti veritabanında duruyor. Her istekte çerezdeki anahtarın özeti alınıp kayıtla karşılaştırılıyor. Çıkışta kayıt siliniyor, 2 saat sonunda da geçersiz oluyor.
+
+**S: Flask'ın kendi oturumu neden yetmedi?**
+C: Flask oturumu yalnızca imzalı bir çerezde tutar, sunucuda kaydı yoktur. İmza çerezin değiştirilmesini önler ama kopyalanmasını önlemez. Denediğimizde, kopyalanan çerez çıkıştan sonra da yorum yazabildi.
+
+**S: Neden anahtarın kendisini değil özetini saklıyorsunuz?**
+C: Veritabanı sızarsa kayıtlardan çalışan bir oturum elde edilemesin diye.
+
+**S: Şifrelerde scrypt, burada neden SHA-256?**
+C: Şifreler tahmin edilebilir, bu yüzden yavaş bir özet gerekir. Oturum anahtarı 256 bit rastgele; denenerek bulunamaz, hızlı özet yeterli.
+
+**S: Session fixation nedir?**
+C: Saldırganın kurbana önceden bildiği bir oturum anahtarını kullandırmasıdır. Girişte her zaman yeni anahtar üretildiği için eski anahtar işe yaramaz.
+
+**S: Neden "büyük harf + rakam + sembol zorunlu" kuralı yok?**
+C: NIST SP 800-63B-4 böyle istiyor: bu kurallar insanları "Sifre1!" gibi tahmin edilebilir kalıplara itiyor. Aynı belge, şifre tek doğrulama yöntemiyse en az 15 karakter şart koşuyor; bizde ikinci faktör olmadığı için sınır 15.
+
+**S: Neden en fazla 128 karakter?**
+C: Şifre hash'lenirken işlemci harcanır; megabaytlarca şifre gönderilerek sunucu yorulamasın diye (DoS). Ayrıca 64 KB'tan büyük istekler hiç işlenmiyor.
+
+**S: Hesap kilidini kötüye kullanmak mümkün mü?**
+C: Evet, bu bilinen bir ödünleşim. Başkası bilerek 5 yanlış şifre girip bir hesabı 15 dk kilitleyebilir. Kilidin kısa tutulması ve kendiliğinden açılması bu yüzden. Gerçek bir sistemde CAPTCHA veya e-posta doğrulaması eklenir.
+
+**S: Neden hem hesap hem IP bazlı kilit?**
+C: Hesap bazlı kilit, farklı bilgisayarlardan tek hesaba denemeyi durdurur. IP bazlı kilit, tek bilgisayardan çok sayıda hesaba aynı şifreyi denemeyi (password spraying) durdurur.
+
+**S: Zamanlama saldırısı (timing attack) nedir, ne yaptınız?**
+C: Kullanıcı yoksa şifre kontrolü yapılmadığı için cevap daha hızlı döner; saldırgan süreye bakarak hangi kullanıcı adlarının kayıtlı olduğunu anlar. Biz kullanıcı yokken de sahte bir şifre kontrolü yapıyoruz, süre aynı kalıyor. Bunu bir test doğruluyor.
+
+**S: Kullanıcı adları neden büyük/küçük harf duyarsız?**
+C: "ali" varken "Ali" adıyla taklit hesap açılmasın diye. Kilit de harf değiştirerek aşılamıyor; bunun da testi var.
+
+**S: Kilit sayaçları sunucu yeniden başlayınca sıfırlanıyor, bu sorun değil mi?**
+C: Ders projesi için bilinçli bir tercih; README'de "bilinen sınırlar" altında yazıyor. Gerçek bir sistemde Redis gibi ortak bir depo kullanılır.
+
+**S: Tarayıcı testi neden önemli? Diğer testler yetmez mi?**
+C: Diğer testler sunucunun ne gönderdiğini kontrol ediyor. Tarayıcı testi, tarayıcının o sayfayla gerçekten ne yaptığını ölçüyor: uyarı kutusu açıldı mı, CSP engelledi mi. Kontrol grubu (korumasız mod) olduğu için ölçümün doğru çalıştığından da eminiz.
+
+**S: İki faktörlü doğrulama (2FA) neden yok?**
+C: Kapsam dışında kaldı; raporda kalan riskler arasında yazdık. Şifre sıfırlama ve HTTPS de yayına geçmeden yapılması gerekenler arasında.
 
 **S: SQL injection?**
-C: Konumuz değil ama tüm sorgular SQLAlchemy ile parametreli. Aramada `%` ve `_` joker karakterleri de kaçışlanıyor (`autoescape=True`), testi var.
+C: Konumuz değil ama tüm sorgular SQLAlchemy ile parametreli. Aramadaki `%` ve `_` karakterleri de kaçışlanıyor; testi var.
+
+---
 
 ## Kaynaklar
 
 - OWASP Cross Site Scripting Prevention Cheat Sheet
-- OWASP XSS Filter Evasion Cheat Sheet
-- OWASP Content Security Policy Cheat Sheet
-- OWASP HTTP Headers Cheat Sheet
-- PortSwigger Web Security Academy: Cross-site scripting
-- MDN Web Docs: Content-Security-Policy
+- OWASP Authentication Cheat Sheet
+- W3C Content Security Policy Level 3
+- OWASP Session Management Cheat Sheet
+- OWASP Input Validation Cheat Sheet
+- OWASP Top 10:2025, A05 Injection
+- NIST SP 800-63B-4: Digital Identity Guidelines (Temmuz 2025)
 - nh3 dokümantasyonu: https://nh3.readthedocs.io
+- PortSwigger Web Security Academy: Cross-site scripting

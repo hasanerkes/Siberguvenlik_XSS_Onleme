@@ -18,6 +18,8 @@ class User(db.Model):
     created_at = db.Column(db.DateTime, default=_now)
 
     comments = db.relationship("Comment", back_populates="user")
+    # Kullanici silinirse acik oturumlari da silinir.
+    sessions = db.relationship("LoginSession", cascade="all, delete-orphan")
 
     def set_password(self, password):
         # Werkzeug varsayilani: scrypt + rastgele tuz
@@ -26,6 +28,16 @@ class User(db.Model):
     def check_password(self, password):
         # Sabit zamanli karsilastirma kullanir (timing saldirisina karsi)
         return check_password_hash(self.password_hash, password)
+
+
+class LoginSession(db.Model):
+    """Sunucudaki oturum kaydi (bkz. app/sessions.py)."""
+    id = db.Column(db.Integer, primary_key=True)
+    # GUVENLIK: Anahtarin kendisi degil SHA-256 ozeti saklanir.
+    token_hash = db.Column(db.String(64), unique=True, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    # Unix zamani (saniye). Giriste bir kez yazilir, sonradan uzatilmaz.
+    expires_at = db.Column(db.Integer, nullable=False)
 
 
 class Movie(db.Model):
@@ -38,7 +50,7 @@ class Movie(db.Model):
     comments = db.relationship(
         "Comment",
         back_populates="movie",
-        order_by="Comment.created_at.desc()",
+        order_by="Comment.created_at.desc(), Comment.id.desc()",
         cascade="all, delete-orphan",
     )
 

@@ -1,15 +1,57 @@
 {% extends "base.html" %}
 {% block title %}Filmler | Film İnceleme{% endblock %}
+
+{% block hero %}
+  {% if featured %}
+    {% set fm = movie_meta(featured) %}
+    <section class="hero">
+      <img class="hero-bg" src="{{ url_for('static', filename=fm.poster) }}" alt="">
+      <div class="hero-inner">
+        <img class="hero-poster" src="{{ url_for('static', filename=fm.poster) }}"
+             alt="{{ featured.title }} afişi" width="200" height="300">
+        <div class="hero-text">
+          <span class="eyebrow">Öne Çıkan</span>
+          <h1>{{ featured.title }}</h1>
+          <p class="facts">
+            <span>{{ featured.year }}</span>
+            {% if fm.runtime %}<span>{{ fm.runtime }}</span>{% endif %}
+            <span>{{ featured.director }}</span>
+          </p>
+          <p class="hero-desc">{{ featured.description }}</p>
+          <div class="chips">
+            {% for g_ in fm.genres %}<span class="chip">{{ g_ }}</span>{% endfor %}
+          </div>
+          <a class="btn btn-primary" href="{{ url_for('main.movie_detail', movie_id=featured.id) }}">
+            İncelemeleri Gör
+          </a>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
 {% block content %}
-  <h1>Filmler</h1>
+  <h2 class="section-title">Filmler</h2>
   <ul class="movie-grid">
     {% for movie in movies %}
+      {% set m = movie_meta(movie) %}
       <li class="card">
-        <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">
-          <h2>{{ movie.title }}</h2>
+        <a class="card-poster" href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">
+          <img src="{{ url_for('static', filename=m.poster) }}" alt="{{ movie.title }} afişi"
+               width="400" height="600" loading="lazy">
         </a>
-        <p class="meta">{{ movie.year }}, {{ movie.director }}</p>
-        <p class="count">{{ movie.comments|length }} yorum</p>
+        <div class="card-body">
+          <p class="card-stat">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2"/></svg>
+            {{ movie.comments|length }} yorum
+          </p>
+          <h3 class="card-title">
+            <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">{{ movie.title }}</a>
+          </h3>
+          <p class="meta">{{ movie.year }}{% if m.runtime %} · {{ m.runtime }}{% endif %}</p>
+          <p class="meta">{{ movie.director }}</p>
+          <a class="btn btn-ghost btn-block" href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">Detaylar</a>
+        </div>
       </li>
     {% endfor %}
   </ul>

@@ -6,7 +6,12 @@ GÜVENLİK: Derinlemesine savunma (defense in depth).
   3. katman: CSP (bu dosya)
   İlk iki katmanda bir hata olsa ve sayfaya <script> ya da onerror=...
   sızsa bile, CSP tarayıcıya "bu sitenin kendi dosyaları dışındaki ve
-  satır içi (inline) hiçbir script'i çalıştırma" der. Saldırı yine başarısız olur.
+  satır içi (inline) hiçbir script'i çalıştırma" der.
+
+  CSP'nin SINIRI: betikleri ve kaynak yüklemeyi denetler, sayfanın başka bir
+  adrese yönlendirilmesini engellemez. Yorumdaki <meta http-equiv="refresh">
+  etiketi CSP açıkken de çalışır; onu silen katman nh3'tür
+  (tests/test_browser_csp.py bunu gerçek tarayıcıda gösterir).
 """
 from flask import current_app, g, request
 
@@ -25,7 +30,7 @@ CSP_DIRECTIVES = {
     # ile veri sızdıramaz.
     "img-src": "'self'",
     "font-src": "'self'",
-    # fetch/XMLHttpRequest sadece kendi sunucumuza; çalınan veri dışarı gönderilemez.
+    # fetch/XMLHttpRequest sadece kendi sunucumuza yapılabilir.
     "connect-src": "'self'",
     # Formlar sadece kendi sunucumuza gönderilebilir (sahte giriş formu enjeksiyonuna karşı).
     "form-action": "'self'",
@@ -35,6 +40,12 @@ CSP_DIRECTIVES = {
     "object-src": "'none'",
     # Sitemiz başka bir sitenin <iframe>'i içine konamaz (clickjacking önlemi).
     "frame-ancestors": "'none'",
+    # Trusted Types: DOM tabanlı XSS'e karşı. innerHTML, document.write gibi
+    # tehlikeli DOM fonksiyonlarına düz metin verilmesi tarayıcı tarafından
+    # engellenir. Sitede JavaScript olmadığı için hiçbir şeyi bozmaz; ileride
+    # JS eklenirse güvensiz kullanım baştan reddedilir.
+    "require-trusted-types-for": "'script'",
+    "trusted-types": "'none'",
     # İhlaller tarayıcı tarafından bu adrese raporlanır (izleme/tespit için).
     "report-uri": "/csp-rapor",
 }
@@ -58,6 +69,9 @@ SECURITY_HEADERS = {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
     # Başka sitelerin açtığı pencerelerle window.opener bağlantısı kesilir.
     "Cross-Origin-Opener-Policy": "same-origin",
+    # Kaynaklarımız (afişler, CSS) başka sitelerin sayfalarına gömülemez;
+    # Spectre tarzı yan kanal sızıntılarına karşı da koruma sağlar.
+    "Cross-Origin-Resource-Policy": "same-origin",
     # Eski tarayıcıların "XSS Auditor" filtresi BİLEREK kapatılır (0).
     # Bu filtre artık kaldırıldı ve kendisi bilgi sızdırma açıklarına yol
     # açıyordu; OWASP önerisi kapatmak ve onun yerine CSP kullanmaktır.
@@ -74,6 +88,12 @@ def init_security_headers(app):
             if name == "Content-Security-Policy" and g.get("csp_disabled"):
                 continue
             response.headers.setdefault(name, value)
+        # GÜVENLİK: Dinamik sayfalar (oturum bilgisi, kullanıcı adı, CSRF token
+        # içerir) tarayıcı veya ara sunucu önbelleğine yazılmaz. Ortak bir
+        # bilgisayarda çıkış yaptıktan sonra "geri" tuşuyla görüntülenemez.
+        # Statik dosyalar (CSS, afişler) önbelleğe alınabilir.
+        if request.endpoint != "static":
+            response.headers.setdefault("Cache-Control", "no-store")
         # HSTS sadece HTTPS üzerinden anlamlı; yerel HTTP'de gönderilmez.
         if request.is_secure:
             response.headers.setdefault(

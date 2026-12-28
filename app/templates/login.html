@@ -1,14 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Giriş | Film İnceleme{% endblock %}
 {% block content %}
-  <h1>Giriş Yap</h1>
-  <form method="post" class="auth-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="username">Kullanıcı adı</label>
-    <input id="username" name="username" required autocomplete="username">
-    <label for="password">Şifre</label>
-    <input id="password" name="password" type="password" required
-           autocomplete="current-password">
-    <button type="submit">Giriş</button>
-  </form>
+  <div class="auth-wrap">
+    <form method="post" class="panel auth-form">
+      <h1>Giriş Yap</h1>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username">Kullanıcı adı</label>
+      <input id="username" name="username" required maxlength="30" autocomplete="username">
+      <label for="password">Şifre</label>
+      <input id="password" name="password" type="password" required maxlength="{{ max_password_len }}"
+             autocomplete="current-password">
+      <button type="submit" class="btn btn-primary btn-block">Giriş</button>
+      <p class="auth-alt">Hesabınız yok mu? <a href="{{ url_for('main.register') }}">Kayıt olun</a></p>
+    </form>
+  </div>
 {% endblock %}

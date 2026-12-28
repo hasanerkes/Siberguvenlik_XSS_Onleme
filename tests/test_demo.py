@@ -139,6 +139,35 @@ def test_payload_list_is_escaped(demo_client):
     assert "&lt;script&gt;alert(" in html
 
 
+def test_redirect_payload_removed_by_nh3():
+    from app.demo import REDIRECT_PAYLOAD
+    from app.sanitizer import sanitize_comment
+
+    assert "http-equiv" in REDIRECT_PAYLOAD
+    assert sanitize_comment(REDIRECT_PAYLOAD).strip() == "Harika film!"
+
+
+def test_redirect_target_page(demo_client, client):
+    assert "kendi isteğiyle gelmedi" in demo_client.get("/demo/yonlendirildi").get_data(as_text=True)
+    assert client.get("/demo/yonlendirildi").status_code == 404  # demo kapalıyken yok
+
+
+def test_prepare_script_fills_demo_data(monkeypatch, tmp_path):
+    """demo_hazirla.py: yorumlar listedeki sırayla görünür, tekrar çalıştırılabilir."""
+    import demo_hazirla
+    from app.demo import PAYLOADS
+    from app.models import Movie
+
+    app = create_app({"TESTING": True, "SECRET_KEY": "t",
+                      "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'demo.db'}"})
+    monkeypatch.setattr(demo_hazirla, "create_app", lambda: app)
+    demo_hazirla.main()
+    demo_hazirla.main()
+    with app.app_context():
+        assert [c.body for c in db.session.get(Movie, 1).comments] == [p for _, p in PAYLOADS]
+        assert len(db.session.get(Movie, 2).comments) == 1
+
+
 def test_reset_deletes_comments(demo_app, demo_client):
     demo_client.post("/demo/sifirla")
     with demo_app.app_context():

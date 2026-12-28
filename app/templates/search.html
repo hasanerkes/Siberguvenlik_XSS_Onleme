@@ -1,19 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Arama | Film İnceleme{% endblock %}
 {% block content %}
-  <h1>Film Ara</h1>
+  <h1 class="page-title">Film Ara</h1>
   <form method="get" action="{{ url_for('main.search') }}" class="search-form">
     {# value="" niteliği de autoescape edilir; " karakteri &#34; olur, nitelikten kaçılamaz #}
-    <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Film adı">
-    <button type="submit">Ara</button>
+    <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Film adı" aria-label="Film adı">
+    <button type="submit" class="btn btn-primary">Ara</button>
   </form>
 
   {% if q %}
     {# GÜVENLİK: Arama terimi URL'den gelir -> reflected XSS noktası; autoescape korur #}
-    <p>"<strong>{{ q }}</strong>" için {{ results|length }} sonuç bulundu.</p>
-    <ul>
+    <p class="result-info">"<strong>{{ q }}</strong>" için {{ results|length }} sonuç bulundu.</p>
+    <ul class="result-list">
       {% for movie in results %}
-        <li><a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">{{ movie.title }}</a> ({{ movie.year }})</li>
+        {% set m = movie_meta(movie) %}
+        <li class="result">
+          <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">
+            <img src="{{ url_for('static', filename=m.poster) }}" alt="" width="60" height="90">
+          </a>
+          <div>
+            <a class="result-title" href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">{{ movie.title }}</a> ({{ movie.year }})
+            <p class="meta">{{ movie.director }}{% if m.genres %} · {{ m.genres|join(', ') }}{% endif %}</p>
+          </div>
+        </li>
       {% endfor %}
     </ul>
   {% endif %}
