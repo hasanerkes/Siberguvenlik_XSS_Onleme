@@ -6,7 +6,12 @@ GÜVENLİK: Derinlemesine savunma (defense in depth).
   3. katman: CSP (bu dosya)
   İlk iki katmanda bir hata olsa ve sayfaya <script> ya da onerror=...
   sızsa bile, CSP tarayıcıya "bu sitenin kendi dosyaları dışındaki ve
-  satır içi (inline) hiçbir script'i çalıştırma" der. Saldırı yine başarısız olur.
+  satır içi (inline) hiçbir script'i çalıştırma" der.
+
+  CSP'nin SINIRI: betikleri ve kaynak yüklemeyi denetler, sayfanın başka bir
+  adrese yönlendirilmesini engellemez. Yorumdaki <meta http-equiv="refresh">
+  etiketi CSP açıkken de çalışır; onu silen katman nh3'tür
+  (tests/test_browser_csp.py bunu gerçek tarayıcıda gösterir).
 """
 from flask import current_app, g, request
 
@@ -25,7 +30,7 @@ CSP_DIRECTIVES = {
     # ile veri sızdıramaz.
     "img-src": "'self'",
     "font-src": "'self'",
-    # fetch/XMLHttpRequest sadece kendi sunucumuza; çalınan veri dışarı gönderilemez.
+    # fetch/XMLHttpRequest sadece kendi sunucumuza yapılabilir.
     "connect-src": "'self'",
     # Formlar sadece kendi sunucumuza gönderilebilir (sahte giriş formu enjeksiyonuna karşı).
     "form-action": "'self'",

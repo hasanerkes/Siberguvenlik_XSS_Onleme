@@ -16,11 +16,12 @@ from .conftest import login, register
     "kisa1",                      # çok kısa
     "a" * (MIN_PASSWORD_LEN - 1),
     "x" * (MAX_PASSWORD_LEN + 1),  # DoS sınırı
-    "1234567890",                 # yaygın
-    "Password123",                # yaygın (büyük/küçük harf duyarsız)
-    "galatasaray",                # yaygın (TR)
-    "aaaaaaaaaaaa",               # tek karakter tekrarı
-    "abababababab",               # 4'ten az farklı karakter
+    "123456789012345",            # yaygın
+    "Password1234567",            # yaygın (büyük/küçük harf duyarsız)
+    "galatasaray1905",            # yaygın (TR)
+    "aaaaaaaaaaaaaaaa",           # tek karakter tekrarı
+    "abababababababab",           # 4'ten az farklı karakter
+    "sifresifresifre",            # aynı parçanın tekrarı
 ])
 def test_weak_passwords_rejected(pw):
     assert check_password(pw, "ali") is not None
@@ -35,7 +36,7 @@ def test_strong_password_accepted():
 
 
 def test_register_rejects_common_password(app, client):
-    html = register(client, password="password123").get_data(as_text=True)
+    html = register(client, password="password1234567").get_data(as_text=True)
     assert "çok yaygın" in html
     with app.app_context():
         assert User.query.count() == 0
@@ -152,7 +153,7 @@ def test_rate_limiter_window_expires():
 
 def test_session_has_expiry(client):
     register(client)
-    resp = client.post("/giris", data={"username": "ali", "password": "guclusifre123"})
+    resp = client.post("/giris", data={"username": "ali", "password": "guclu-sifre-2026"})
     cookie = resp.headers["Set-Cookie"]
     assert "Expires=" in cookie
 

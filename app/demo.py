@@ -73,6 +73,13 @@ PAYLOADS = [
 ]
 
 
+# JavaScript kullanmayan saldırı: CSP'yi geçer, nh3 siler. Diğer payload'larla
+# aynı filmde gösterilmez; sayfayı hemen yönlendirip demoyu bölerdi.
+REDIRECT_PAYLOAD = (
+    'Harika film! <meta http-equiv="refresh" content="0;url=/demo/yonlendirildi">'
+)
+
+
 @bp.before_request
 def only_local():
     # GÜVENLİK: Demo sayfalarına ağdaki başka bir makineden erişilemez.
@@ -83,7 +90,10 @@ def only_local():
 @bp.route("/")
 def index():
     movies = Movie.query.order_by(Movie.title).all()
-    return render_template("demo/index.html", movies=movies, modes=MODES, payloads=PAYLOADS)
+    return render_template(
+        "demo/index.html", movies=movies, modes=MODES,
+        payloads=PAYLOADS + [("Yönlendirme (CSP engellemez, nh3 siler)", REDIRECT_PAYLOAD)],
+    )
 
 
 @bp.route("/film/<int:movie_id>/<mode>")
@@ -103,6 +113,12 @@ def compare(movie_id):
     """Ham girdi ile nh3 çıktısını yan yana gösterir (ikisi de escape edilmiş, güvenli)."""
     movie = db.session.get(Movie, movie_id) or abort(404)
     return render_template("demo/compare.html", movie=movie)
+
+
+@bp.route("/yonlendirildi")
+def redirected():
+    """REDIRECT_PAYLOAD'un ziyaretçiyi götürdüğü zararsız sayfa."""
+    return render_template("demo/redirected.html")
 
 
 @bp.route("/sifirla", methods=["POST"])

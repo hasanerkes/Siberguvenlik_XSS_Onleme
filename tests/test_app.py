@@ -48,9 +48,9 @@ def test_password_is_hashed(app, client):
     register(client)
     with app.app_context():
         user = User.query.filter_by(username="ali").one()
-        assert user.password_hash != "guclusifre123"
-        assert "guclusifre123" not in user.password_hash
-        assert user.check_password("guclusifre123")
+        assert user.password_hash != "guclu-sifre-2026"
+        assert "guclu-sifre-2026" not in user.password_hash
+        assert user.check_password("guclu-sifre-2026")
 
 
 def test_wrong_password(client):
@@ -146,7 +146,7 @@ def test_search_reflected_xss_is_escaped(client):
 def test_session_cookie_flags(client):
     register(client)
     resp = client.post(
-        "/giris", data={"username": "ali", "password": "guclusifre123"}
+        "/giris", data={"username": "ali", "password": "guclu-sifre-2026"}
     )
     cookie = resp.headers.get("Set-Cookie", "")
     assert "HttpOnly" in cookie
@@ -158,7 +158,7 @@ def test_csrf_blocks_post_without_token():
         {"TESTING": True, "SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": "sqlite://"}
     )
     client = app.test_client()
-    resp = client.post("/kayit", data={"username": "ali", "password": "guclusifre123"})
+    resp = client.post("/kayit", data={"username": "ali", "password": "guclu-sifre-2026"})
     assert resp.status_code == 400
     with app.app_context():
         assert User.query.count() == 0

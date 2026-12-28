@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Yönlendirildiniz | XSS Demo{% endblock %}
+{% block content %}
+  <div class="mode-box mode-zafiyetli">
+    <strong>Ziyaretçi bu sayfaya kendi isteğiyle gelmedi.</strong><br>
+    Film sayfasındaki bir yorum, <code>&lt;meta http-equiv="refresh"&gt;</code> etiketiyle tarayıcıyı buraya yönlendirdi.
+    Gerçek bir saldırıda burada sahte bir giriş sayfası olurdu.
+  </div>
+  <p>
+    Bu saldırıda JavaScript çalışmaz. CSP betikleri denetler, bu tür yönlendirmeyi engellemez;
+    etiketi yorumdan silen katman nh3'tür. İki katmanın birlikte kullanılmasının nedeni budur.
+  </p>
+  <p><a href="{{ url_for('demo.index') }}">Demo ana sayfası</a></p>
+{% endblock %}

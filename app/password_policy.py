@@ -1,6 +1,8 @@
 """Şifre politikası.
 
-GÜVENLİK: NIST SP 800-63B ve OWASP önerilerine göre:
+GÜVENLİK: NIST SP 800-63B-4 (Temmuz 2025) ve OWASP önerilerine göre:
+  - Şifre tek doğrulama yöntemiyse en az 15 karakter olmalıdır. Sitede ikinci
+    faktör olmadığı için bu sınır uygulanır.
   - Uzunluk, karmaşıklık kurallarından (büyük harf + sembol zorunluluğu vb.)
     daha önemlidir. Bu kurallar kullanıcıları "Sifre1!" gibi tahmin edilebilir
     kalıplara iter; bu yüzden zorunlu tutulmaz.
@@ -12,27 +14,32 @@ GÜVENLİK: NIST SP 800-63B ve OWASP önerilerine göre:
     ürettiği uzun şifreler için fazlasıyla yeterlidir.
 """
 
-MIN_PASSWORD_LEN = 10
+MIN_PASSWORD_LEN = 15
 MAX_PASSWORD_LEN = 128
 
-# Sızıntı listelerinde en sık görülen şifrelerden küçük bir seçki (TR + EN).
-# Gerçek bir sistemde Have I Been Pwned "Pwned Passwords" k-anonymity API'si
-# veya on binlerce kayıtlık bir liste kullanılmalıdır.
+# 15 karakteri geçtiği halde kolay tahmin edilen kalıplardan küçük bir seçki.
+# Daha kısa yaygın şifreleri uzunluk sınırı zaten eler. Gerçek bir sistemde
+# Have I Been Pwned "Pwned Passwords" k-anonymity API'si veya on binlerce
+# kayıtlık bir liste kullanılmalıdır.
 COMMON_PASSWORDS = frozenset(
-    p.lower()
-    for p in """
-    123456789 1234567890 12345678910 0123456789 1111111111 0000000000
-    1234567899 9876543210 1q2w3e4r5t 1qaz2wsx3edc qwertyuiop qwerty1234
-    qwerty12345 asdfghjkl1 password12 password123 password1234 passw0rd123
-    iloveyou123 abc1234567 abcdefghij aaaaaaaaaa letmein123 welcome123
-    admin12345 administrator football123 baseball123 sunshine12 princess12
-    monkey1234 dragon1234 superman12 trustno1234 starwars12 whatever12
-    sifre12345 sifre123456 parola1234 parola12345 sifresifre 1234567890a
-    galatasaray fenerbahce besiktas123 trabzonspor galatasaray1905
-    fenerbahce1907 besiktas1903 turkiye1923 istanbul34 ankara0606
-    asdasdasd123 qweqweqwe1 zxcvbnm123 mustafakemal ataturk1881
+    """
+    123456789012345 1234567890123456 12345678901234567890 123456789101112
+    123456789abcdef 1q2w3e4r5t6y7u8i 1qaz2wsx3edc4rfv qwertyuiopasdfg
+    qwertyuiopasdfgh qwertyuiop12345 qwertyuiop123456 abcdefghijklmno
+    abcdefghijklmnop password1234567 password12345678 passwordpassword1
+    iloveyouforever administrator123 administrator1234 letmeinletmein1
+    galatasaray1905 fenerbahce19071907 besiktas19031903 trabzonspor1967
+    mustafakemalataturk mustafakemal1881 turkiyecumhuriyeti
+    istanbul34istanbul sifresifresifre1 sifre1234567890 parola123456789
+    filmincelemesitesi filminceleme123
     """.split()
 )
+
+
+def _is_repeated(password):
+    """Tamamı aynı parçanın tekrarı mı? (ör. "sifresifresifre")"""
+    # Bir metin kendi içinde kaydırılarak yeniden bulunuyorsa tekrardan oluşur.
+    return password in (password + password)[1:-1]
 
 
 def check_password(password, username=""):
@@ -46,6 +53,8 @@ def check_password(password, username=""):
         return "Bu şifre çok yaygın ve kolay tahmin edilir. Lütfen başka bir şifre seçin."
     if len(set(password)) < 4:
         return "Şifre en az 4 farklı karakter içermeli."
+    if _is_repeated(lowered):
+        return "Şifre aynı parçanın tekrarından oluşamaz."
     if username and username.lower() in lowered:
         return "Şifre kullanıcı adınızı içeremez."
     return None

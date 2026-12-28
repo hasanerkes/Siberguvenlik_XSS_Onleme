@@ -22,9 +22,14 @@ import time
 from collections import defaultdict, deque
 
 
+SWEEP_EVERY = 500  # kaç kayıtta bir eski anahtarlar temizlenir
+
+
 class RateLimiter:
     def __init__(self, clock=time.monotonic):
         self._events = defaultdict(deque)
+        self._windows = {}
+        self._hits = 0
         self._lock = threading.Lock()
         self._clock = clock
 
@@ -32,10 +37,22 @@ class RateLimiter:
         while q and q[0] <= now - window:
             q.popleft()
 
+    def _sweep(self, now):
+        # GÜVENLİK: Süresi dolmuş anahtarlar silinir. Aksi halde her denemede
+        # farklı kullanıcı adı gönderen biri belleği sınırsız büyütebilirdi.
+        for key in [k for k, q in self._events.items()
+                    if not q or q[-1] <= now - self._windows.get(k, 0)]:
+            del self._events[key]
+            self._windows.pop(key, None)
+
     def hit(self, key, limit, window):
         """Bir olay kaydeder. Sınır aşıldıysa False döner (olay kaydedilmez)."""
         now = self._clock()
         with self._lock:
+            self._hits += 1
+            if self._hits % SWEEP_EVERY == 0:
+                self._sweep(now)
+            self._windows[key] = window
             q = self._events[key]
             self._prune(q, window, now)
             if len(q) >= limit:
@@ -65,6 +82,7 @@ class RateLimiter:
     def reset(self, key):
         with self._lock:
             self._events.pop(key, None)
+            self._windows.pop(key, None)
 
 
 def init_rate_limiter(app):

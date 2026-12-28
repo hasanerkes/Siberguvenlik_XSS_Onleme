@@ -21,7 +21,7 @@
       <div class="comment">
         <div class="comment-head">
           <strong>{{ c.user.username }}</strong>
-          <time>{{ c.created_at.strftime('%d.%m.%Y %H:%M') }}</time>
+          <time>{{ c.created_at|tarih }}</time>
         </div>
         <div class="comment-body">
           {% if cfg.sanitize %}

@@ -29,9 +29,12 @@ def create_app(test_config=None):
         SESSION_COOKIE_HTTPONLY=True,
         # GUVENLIK: Cerez baska sitelerden gelen POST isteklerinde gonderilmez.
         SESSION_COOKIE_SAMESITE="Lax",
-        # GUVENLIK: Oturum suresi siniri. Calinan ya da ortak bilgisayarda
-        # acik unutulan bir oturum en fazla 2 saat gecerli kalir.
+        # GUVENLIK: Oturum suresi siniri. Bitis zamani giriste veritabanina
+        # yazilir ve uzatilmaz (app/sessions.py); calinan bir oturum da
+        # giristen en fazla 2 saat sonra gecersiz olur.
         PERMANENT_SESSION_LIFETIME=timedelta(hours=2),
+        # Cerez her istekte yenilenmez (sure kaymaz).
+        SESSION_REFRESH_EACH_REQUEST=False,
         # GUVENLIK: HTTPS ile yayindayken SESSION_COOKIE_SECURE=1 verilmeli;
         # cerez sifresiz HTTP uzerinden hic gonderilmez. Yerelde HTTP
         # kullanildigi icin varsayilan kapali.
@@ -49,6 +52,7 @@ def create_app(test_config=None):
     csrf.init_app(app)
 
     from . import routes
+    from .errors import init_error_pages
     from .rate_limit import init_rate_limiter
     from .security_headers import init_security_headers
 
@@ -56,6 +60,7 @@ def create_app(test_config=None):
     # GUVENLIK: Her yanita CSP ve diger guvenlik basliklari eklenir.
     init_security_headers(app)
     init_rate_limiter(app)
+    init_error_pages(app)
 
     # GUVENLIK: Demo sayfalari bayrak kapaliyken HIC kaydedilmez;
     # yani bu adresler uygulamada var olmaz (404).

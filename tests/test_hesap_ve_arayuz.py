@@ -32,15 +32,15 @@ def fake_clock(app):
 # --- Şifre politikası: sınır değerleri -------------------------------------
 
 def test_password_exactly_min_length_accepted():
-    assert check_password("k" + "abcdefghi"[: MIN_PASSWORD_LEN - 1], "ali") is None
+    assert check_password("kbcdefghijlmnop"[:MIN_PASSWORD_LEN], "ali") is None
 
 
 def test_password_one_below_min_rejected():
-    assert "en az" in check_password("abcdefghi"[: MIN_PASSWORD_LEN - 1], "ali")
+    assert "en az" in check_password("kbcdefghijlmnop"[: MIN_PASSWORD_LEN - 1], "ali")
 
 
 def test_password_exactly_max_length_accepted():
-    pw = ("abcd" * 40)[:MAX_PASSWORD_LEN]
+    pw = ("abcd" * 40)[: MAX_PASSWORD_LEN - 1] + "x"
     assert check_password(pw, "ali") is None
 
 
@@ -50,15 +50,25 @@ def test_password_one_above_max_rejected():
 
 
 @pytest.mark.parametrize("pw", [
-    "GALATASARAY", "Galatasaray", "PassWord123", "QWERTYUIOP", "Fenerbahce1907",
+    "GALATASARAY1905", "Galatasaray1905", "PassWord1234567", "QWERTYUIOPASDFG", "MustafaKemal1881",
 ])
 def test_common_password_check_ignores_case(pw):
     assert "yaygın" in check_password(pw, "ali")
 
 
 def test_common_password_list_respects_min_length():
-    """Listede 10 karakterden kısa şifre olması gereksiz olurdu (zaten reddedilir)."""
-    assert all(len(p) >= MIN_PASSWORD_LEN - 1 for p in COMMON_PASSWORDS)
+    """Listede sınırdan kısa şifre olması gereksiz olurdu (zaten reddedilir)."""
+    assert all(len(p) >= MIN_PASSWORD_LEN for p in COMMON_PASSWORDS)
+
+
+def test_min_length_follows_nist_rev4():
+    """NIST SP 800-63B-4: tek faktörlü şifre en az 15 karakter olmalı."""
+    assert MIN_PASSWORD_LEN >= 15
+
+
+@pytest.mark.parametrize("pw", ["sifresifresifre", "Abcd1Abcd1Abcd1Abcd1", "abcdefghabcdefgh"])
+def test_repeated_pattern_rejected(pw):
+    assert "tekrar" in check_password(pw, "ali")
 
 
 @pytest.mark.parametrize("pw", [
@@ -66,7 +76,7 @@ def test_common_password_list_respects_min_length():
     "çılgın şövalye öğleden sonra",   # Türkçe karakter ve boşluk serbest
     "Tr3n!Gece#Yarısı",
     "kahve ve kitap 2026",
-    "x7#Kq9!mZ2@pL",                  # parola yöneticisi tarzı
+    "x7#Kq9!mZ2@pLw4",                 # parola yöneticisi tarzı
 ])
 def test_strong_passwords_accepted(pw):
     assert check_password(pw, "ali") is None
@@ -86,11 +96,11 @@ def test_password_without_username_context():
 
 
 def test_three_distinct_characters_rejected():
-    assert "farklı karakter" in check_password("abcabcabcabc", "ali")
+    assert "farklı karakter" in check_password("abcabcabcabcabcabc", "ali")
 
 
 def test_four_distinct_characters_accepted():
-    assert check_password("abcdabcdabcd", "ali") is None
+    assert check_password("abcdaabbccddabcd", "ali") is None
 
 
 # --- İstek sınırlayıcı (RateLimiter) ---------------------------------------
@@ -244,7 +254,7 @@ def test_login_clears_previous_session_data(client):
     login(client)
     with client.session_transaction() as s:
         assert "saldirganin_verisi" not in s
-        assert "user_id" in s
+        assert "sid" in s
 
 
 def test_login_session_is_permanent_with_two_hour_limit(app, client):
@@ -260,7 +270,7 @@ def test_login_with_surrounding_spaces_in_username(client):
     assert "Hoş geldin" in login(client, username="  ali  ").get_data(as_text=True)
 
 
-def test_long_password_on_login_is_truncated_not_crashing(client):
+def test_long_password_on_login_rejected_not_crashing(client):
     resp = login(client, password="a" * 20_000)
     assert resp.status_code == 200
     assert "hatalı" in resp.get_data(as_text=True)
@@ -276,7 +286,7 @@ def test_logout_requires_post(client):
     login(client)
     assert client.get("/cikis").status_code == 405
     with client.session_transaction() as s:
-        assert "user_id" in s
+        assert "sid" in s
 
 
 def test_logout_clears_session(client):
@@ -284,7 +294,7 @@ def test_logout_clears_session(client):
     login(client)
     client.post("/cikis")
     with client.session_transaction() as s:
-        assert "user_id" not in s
+        assert "sid" not in s
 
 
 def test_comment_post_redirects_to_login_when_logged_out(client):

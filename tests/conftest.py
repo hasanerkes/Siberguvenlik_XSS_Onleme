@@ -23,14 +23,14 @@ def client(app):
     return app.test_client()
 
 
-def register(client, username="ali", password="guclusifre123"):
+def register(client, username="ali", password="guclu-sifre-2026"):
     return client.post(
         "/kayit", data={"username": username, "password": password},
         follow_redirects=True,
     )
 
 
-def login(client, username="ali", password="guclusifre123"):
+def login(client, username="ali", password="guclu-sifre-2026"):
     return client.post(
         "/giris", data={"username": username, "password": password},
         follow_redirects=True,

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Film İnceleme{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 </head>
 <body>
   {#
@@ -36,7 +37,7 @@
         {% if g.user %}
           <span class="who">
             <span class="avatar" aria-hidden="true">{{ g.user.username[:1]|upper }}</span>
-            {{ g.user.username }}
+            <a class="nav-link" href="{{ url_for('main.account') }}">{{ g.user.username }}</a>
           </span>
           <form action="{{ url_for('main.logout') }}" method="post" class="inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

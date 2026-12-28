@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | Film İnceleme{% endblock %}
+{% block content %}
+  <section class="error-page">
+    <p class="error-code">{{ code }}</p>
+    <h1 class="page-title">{{ title }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Ana sayfaya dön</a>
+  </section>
+{% endblock %}
